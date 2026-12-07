@@ -38,7 +38,7 @@
   </div>
 
   <section class="result" id="result" aria-live="polite">
-    <p class="ctx" id="ctx" hidden><span id="ctx-t"></span><span class="badge" id="ctx-b" hidden></span></p>
+    <p class="ctx" id="ctx" hidden style="display:none"><span id="ctx-t"></span><span class="badge" id="ctx-b" hidden></span></p>
     <div class="chips" id="chips" hidden role="group" aria-label="다른 시나리오"><button class="chip" data-s="unsigned">1번 보기</button><button class="chip" data-s="under20">2번 보기</button><button class="chip" data-s="release">3번 보기</button></div>
     <img class="emo" id="emo" src="vendor/emoji/receipt.png" alt="" width="32" height="32">
     <p class="big idle" id="verdict">카드를 누르면 결과가 나와요</p>
@@ -53,11 +53,12 @@
 
   <section class="panel" id="try" aria-labelledby="try-h">
     <h2 id="try-h">직접 넣어 보기</h2>
-    <label class="field" for="fuel">보고할 연료 유량 <output id="fuel-out">100%</output></label>
-    <input type="range" id="fuel" min="50" max="130" step="1" value="100">
+    <label class="field" for="fuel">보고할 연료 유량 <output id="fuel-out">80%</output></label>
+    <input type="range" id="fuel" min="50" max="130" step="1" value="80">
     <p class="live" id="fuel-res" aria-live="polite">100%면 원본 그대로예요.</p>
     <label class="field" for="day">검증기관 서명일(30일까지) <output id="day-out">10일</output></label>
-    <input type="range" id="day" min="1" max="40" step="1" value="10" list="day-ticks"><datalist id="day-ticks"><option value="30"></option></datalist>
+    <input type="range" id="day" min="1" max="40" step="1" value="10">
+    <div class="ticks" aria-hidden="true"><span>1일</span><span class="t30">30일</span><span>40일</span></div>
     <p class="live" id="day-res" aria-live="polite">30일까지만 풀 수 있어요.</p>
   </section>
 

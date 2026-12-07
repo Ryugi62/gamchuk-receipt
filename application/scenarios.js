@@ -39,7 +39,7 @@ export function runScenario(kind, ctx) {
     const sig = ctx.gateway.sign(canonicalBytes(payload));
     const edited = { ...payload, samples: scale(samples, 0.8) }; // 서명 뒤 엑셀에서 연료를 20% 낮춤
     const r2 = checkReceipt(payload, null, ctx.gateway.verify);
-    step('receipt', '서명 없이 올린 값', r2.ok, r2.ok ? '' : '게이트웨이 서명이 없어요');
+    step('receipt', '서명 없이 올린 값', r2.ok, r2.ok ? '' : '계측기 서명이 없어요');
     const r1 = checkReceipt(edited, sig, ctx.gateway.verify);
     step('receipt', '서명 뒤 고친 값', r1.ok, r1.ok ? '' : '서명과 값이 맞지 않아요');
     return { outcome: 'rejected', state: null, steps };
@@ -69,17 +69,17 @@ export function runScenario(kind, ctx) {
   if (!ctx.verifier.verify(msg, vs)) { step('release', '검증기관 서명', false, '서명이 맞지 않아요'); return { ...res, outcome: 'rejected', state }; }
   try {
     state = L.release(state, t0, t0 + day * DAY);
-    step('release', `${day}일째 검증기관 서명`, true, '교정 성적서 대조 후 서명(30일 이내)');
+    step('release', `${day}일째 검증기관 서명`, true, '교정 성적서를 대조하고 서명했어요(30일 이내)');
   } catch (e) {
     step('release', `${day}일째 검증기관 서명`, false, '30일이 지나 해제할 수 없어요 — 이의 신청 14일이 지나면 제외');
     return { ...res, outcome: 'expired', state };
   }
   // 검증기관이 교정 성적서로 유량계 오차를 확인 → 보정한 원본 값으로 감축량을 다시 계산해 판매(과소 보고로 부풀린 감축량은 팔지 않는다)
   const corrected = reductionOf(summarize(ctx.window));
-  step('correct', '유량계 오차', true, `보고값 ${(reductionG / 1e6).toFixed(3)}톤 → ${(corrected / 1e6).toFixed(3)}톤 CO₂로 바로잡음`);
+  step('correct', '유량계 오차', true, `보고값 ${(reductionG / 1e6).toFixed(3)}톤을 ${(corrected / 1e6).toFixed(3)}톤 CO₂로 바로잡았어요`);
   state = L.sell(state, corrected);
   const saleKrw = Math.round((corrected / 1e6) * DEMO_PRICE);
-  step('sale', '판매 기록', true, `등록부 일련번호 1회 기록 · ${saleKrw.toLocaleString('ko-KR')}원`);
+  step('sale', '판매 기록', true, `등록부에 일련번호를 한 번만 적었어요 · ${saleKrw.toLocaleString('ko-KR')}원`);
   state = L.settle(state);
   step('settle', '수탁 입금 확인', true, '다음 회차 배당에 넣었어요(두 번 정산 안 돼요)');
   return { ...res, outcome: 'settled', state, saleKrw, correctedG: corrected };

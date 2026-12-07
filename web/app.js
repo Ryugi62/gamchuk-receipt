@@ -44,7 +44,7 @@ function show(kind, r) {
   $('klabel').hidden = false; $('klabel').textContent = { rejected: '장부에 들어간 구간', held: '보류된 감축량', passed: '통과한 감축량', settled: '이 구간 정산액', expired: '제외 대기 감축량' }[r.outcome];
   $('verdict').hidden = false; $('verdict').textContent = big; $('verdict').className = 'big ' + { rejected: 'reject', held: 'hold', passed: 'ok', settled: 'ok', expired: 'reject' }[r.outcome];
   let line2 = '';
-  if (r.outcome === 'settled') line2 = `유량계가 연료를 20% 적게 재서 부풀었던 감축량을 바로잡아, 실제 절감분 ${t3(r.correctedG)}톤 CO₂만 정산했어요.`;
+  if (r.outcome === 'settled') line2 = `감축량은 기준선과의 차이라 연료가 20% 적게 재지면 ${Math.round(r.reductionG / r.correctedG)}배로 부풀어요. 바로잡아 실제 ${t3(r.correctedG)}톤 CO₂만 정산했어요.`;
   $('verdict-line').textContent = line2 || line;
   const SIMPLE = { close: (s) => (s.wait ? '연료소비율이 같은 출력대 기준보다 20% 낮아요' : s.detail) };
   const li = (s) => { const k = s.ok ? 'yes' : (s.wait ? 'wait' : 'no'); const d = SIMPLE[s.key] ? SIMPLE[s.key](s) : s.detail; const kc = k === 'yes' && (s.key === 'correct' || s.key === 'sale') ? 'mid' : k; return `<li class="${kc}"><b><span class="badge">${k === 'yes' && DONE[s.key] ? DONE[s.key] : BADGE[k]}</span>${s.label}</b><span>${d || ''}</span></li>`; };
@@ -60,10 +60,10 @@ function show(kind, r) {
   $('why').hidden = false;
   $('why-body').innerHTML = sm ? `<p>구간 시작 ${new Date(win.start * 1000).toISOString().slice(0, 16).replace('T', ' ')} UTC · 표본 ${sm.n}개 · 연료 ${sm.fuel_lph.toFixed(0)} l/h · 엔진 축출력 ${sm.power_kw.toFixed(0)} kW · 속도 ${sm.speed_kn.toFixed(1)} kn · 회전수 ${sm.rpm.toFixed(0)}/분</p>
     <p>연료소비율 = 연료(kg/h) ÷ 축출력 × 1000 = <b>${sm.sfoc.toFixed(1)} g/kWh</b>. 출력이 가장 가까운 학습 구간 15개와 비교해요.</p>
-    <p>${r.check.reasons.length ? '보류된 이유 — ' + r.check.reasons.map((x) => x.detail.replace(/^[^:]*↔[^:]*: /, '').replace(/기준 ([\d.]+)±([\d.]+)/, '같은 출력대 기준 $1(허용 폭 ±$2)보다 낮아요')).join(' · ') : '보류할 이유가 없었어요'}${r.check.warnings?.length ? ' · 보조 경고: ' + r.check.warnings.map((x) => x.detail).join(' · ') : ''}</p>
+    <p>${r.check.reasons.length ? '보류된 이유 — ' + r.check.reasons.map((x) => x.detail.replace(/^[^:]*↔[^:]*: /, '').replace(/기준 ([\d.]+)±([\d.]+)/, '같은 출력대 학습 기준 $1(허용 폭 ±$2)보다 낮아요')).join(' · ') : '보류할 이유가 없었어요'}${r.check.warnings?.length ? ' · 보조 경고: ' + r.check.warnings.map((x) => x.detail).join(' · ') : ''}</p>
     ${r.outcome === 'settled' ? `<p>보고값 그대로였다면 ${t3(r.reductionG)}톤 CO₂ → ${won(Math.round(t3(r.reductionG) * DEMO_PRICE))}. 교정 성적서(유량계 −20%)로 바로잡아 ${t3(r.correctedG)}톤 CO₂ → ${won(r.saleKrw)}만 정산했어요.</p>` : ''}
     <p>계측기 서명 공개키 ${hex(gateway.publicKey)}… · 검증기관 공개키 ${hex(verifier.publicKey)}…</p>`
-    : `<p>게이트웨이 공개키 ${hex(gateway.publicKey)}…로 서명한 바이트와 올라온 값의 바이트가 다르면 거부해요(ed25519).</p>`;
+    : `<p>계측기 공개키 ${hex(gateway.publicKey)}…로 서명한 바이트와 올라온 값의 바이트가 다르면 거부해요(ed25519).</p>`;
   document.querySelectorAll('.card, .chip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.s === kind)));
   $('chips').hidden = false;
   current = kind; tried = false;
@@ -104,12 +104,15 @@ const SFOC0 = runScenario('custom', ctx({ fuelScale: 1 })).summary.sfoc;
 function liveFuel() {
   const k = +$('fuel').value; $('fuel-out').textContent = k + '%';
   const r = runScenario('custom', ctx({ fuelScale: k / 100 }));
-  $('fuel-res').textContent = k === 100 ? '원본 그대로예요 — 통과돼요, 배당에 들어가요' : `${r.outcome === 'held' ? '보류돼요 — 이번 배당에서 빠져요' : '통과돼요 — 배당에 들어가요'}(연료소비율 ${r.summary.sfoc.toFixed(1)} g/kWh, 원본 ${SFOC0.toFixed(1)} 대비 ${k > 100 ? '+' : '−'}${Math.abs(k - 100)}%)`;
+  $('fuel-res').textContent = k === 100 ? '원본 그대로예요 — 통과돼요, 배당에 들어가요' : `${r.outcome === 'held' ? '보류돼요 — 이번 배당에서 빠져요' : '통과돼요 — 배당에 들어가요'}(연료소비율 ${r.summary.sfoc.toFixed(1)} g/kWh, 이 구간 원래 값 ${SFOC0.toFixed(1)} 대비 ${k > 100 ? '+' : '−'}${Math.abs(k - 100)}%)`;
   $('fuel-res').className = 'live ' + (r.outcome === 'held' ? 'hold' : 'ok');
   try { sessionStorage.setItem('gr-fuel', k); } catch {}
+  if (typeof liveDay === 'function') liveDay();
 }
 function liveDay() {
   const d = +$('day').value; $('day-out').textContent = d + '일';
+  const f = +$('fuel').value;
+  if (runScenario('custom', ctx({ fuelScale: f / 100 })).outcome !== 'held') { $('day-res').textContent = `연료 ${f}%는 통과라 보류된 게 없어서 풀 것이 없어요 — 연료를 낮춰 보세요`; $('day-res').className = 'live'; return; }
   const r = runScenario('release', ctx({ releaseDay: d }));
   $('day-res').textContent = r.outcome === 'settled' ? `${d}일째 서명 — 풀려서 ${won(r.saleKrw)} 정산돼요(30일까지 가능)` : `${d}일째 서명 — 30일이 지나 못 풀어요(이의 신청 14일이 지나면 제외)`;
   $('day-res').className = 'live ' + (r.outcome === 'settled' ? 'ok' : 'reject');
@@ -122,7 +125,7 @@ liveFuel(); liveDay();
 { const h = location.hash.slice(1); if (order.includes(h)) { try { history.replaceState({ s: h }, '', location.href); } catch {} run(h, { push: false }); } else { try { const last = sessionStorage.getItem('gr-last'); if (order.includes(last)) run(last, { scroll: false }); } catch {} } }
 
 // 맨 위로 — 한 화면 반 넘게 내리면
-addEventListener('scroll', () => { $('totop').hidden = scrollY < innerHeight * 1.5; }, { passive: true });
+let lastY = 0; addEventListener('scroll', () => { const y = scrollY; $('totop').hidden = y < innerHeight * 1.5 || y > lastY; lastY = y; }, { passive: true });
 $('totop').addEventListener('click', () => { window.scrollTo(0, 0); $('totop').hidden = true; });
 
 // 회차 장부(원고 장 8 숫자 예)
@@ -152,6 +155,7 @@ try {
   $('chain-line').innerHTML = `프로그램 <a href="${ex(rc.programId)}">${rc.programId}</a>`;
   $('txs').innerHTML = rc.txs.map((t) => `<li><b>${t.label}</b><a href="${ex(t.sig)}">${t.sig.slice(0, 20)}…</a></li>`).join('');
 } catch {
+  $('chain-h').textContent = '솔라나 데브넷 배포';
   $('chain-line').textContent = '솔라나 시험망(데브넷)에 올리는 중이에요. 프로그램은 이미 만들어 시험을 통과했고, 올라가면 이 칸에 거래 링크가 생겨요.';
   $('txs').innerHTML = [['솔라나 프로그램', '명령 5개(앵커·상태 확정·보류 해제·판매·정산) + 설정 1개'], ['시험', '규칙 단위 10개 + 로컬 검증기 통합 11개 통과(GitHub Actions)']].map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('');
 }

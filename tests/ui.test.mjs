@@ -84,3 +84,17 @@ test('시스템 용어를 쉬운 말로(게이트웨이 서명 확인·교차 �
 });
 test('탐지율 보조 지표는 접힘 안', () => { assert.match(html(), /<details[^>]*>\s*<summary>[^<]*유형별[^<]*<\/summary>\s*<ul class="rates" id="rates">/); });
 test('근거 접힘을 열면 그 자리로 스크롤', () => { assert.match(app(), /'toggle'/); });
+
+// 10차 검수 공통 지적
+test('서명일 슬라이더 아래 30일 표시를 직접 그린다', () => { assert.match(html(), /class="ticks"[\s\S]*30일/); });
+test('「게이트웨이」 낱말이 화면 문구에 없다', async () => {
+  const src = readFileSync(new URL('../application/scenarios.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /게이트웨이 서명이 없어요/); assert.doesNotMatch(app(), /게이트웨이 공개키/);
+});
+test('3번 단계 설명은 해요체(명사형 끝 없음)', async () => {
+  const src = readFileSync(new URL('../application/scenarios.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /바로잡음`|대조 후 서명\(|일련번호 1회 기록/);
+});
+test('정산 문장이 감축량이 8배로 부푼 이유(기준선과의 차이)를 말한다', () => { assert.match(app(), /기준선과의 차이/); });
+test('근거 접힘은 상단바 밑으로 숨지 않는다', () => { assert.match(css(), /#why[^{]*\{[^}]*scroll-margin-top:64px/); });
+test('연료가 통과면 서명일 줄은 풀 것이 없다고 말한다', () => { assert.match(app(), /풀 것이 없어요/); });

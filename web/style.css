@@ -85,3 +85,5 @@ a { color:var(--blue-d); }
 .field output { white-space:nowrap; flex-shrink:0; }
 @media (hover:hover) { .card:hover, .chip:hover { border-color:var(--blue); } .cta button:hover { background:#1957C2; } summary:hover, .lnk:hover, .bar-a:hover { text-decoration:underline; } }
 .mid .badge { background:var(--line); color:var(--sub); } .panel .line { margin-bottom:12px; }
+.ticks { position:relative; height:20px; margin:2px 0 4px; font-size:13px; color:var(--sub); } .ticks span { position:absolute; top:0; } .ticks span:first-child { left:0; } .ticks span:last-child { right:0; } .ticks .t30 { left:74.4%; transform:translateX(-50%); font-weight:700; color:var(--ink); } .ticks .t30::before { content:''; position:absolute; left:50%; top:-8px; width:2px; height:8px; background:var(--ink); }
+#why { scroll-margin-top:64px; }
