@@ -8,11 +8,12 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<header class="bar"><span class="bar-t">감축 영수증</span><a class="bar-a" href="https://github.com/Ryugi62/gamchuk-receipt" target="_blank" rel="noopener">소스 코드</a></header>
 <main>
   <div class="hero">
   <div class="left">
   <header class="top">
-    <p class="eyebrow">감축 영수증 · 부산 RWA 트랙 · 솔라나</p>
+    <p class="eyebrow">부산 RWA 트랙 · 솔라나</p>
     <h1>배당 1원이 어느 계측에서 왔는지,<br>직접 눌러 확인해 보세요</h1>
     <p class="sub">지갑·로그인 없이 바로 돼요. 계측값은 실제 공개 어선 데이터예요. 계측기·검증기관·등록부·수탁 계좌의 서명은 이 브라우저에서 만든 시험용 키로 대신해요.</p>
   </header>
@@ -37,17 +38,18 @@
   </div>
 
   <section class="result" id="result" aria-live="polite">
-    <p class="ctx" id="ctx" hidden></p>
+    <p class="ctx" id="ctx" hidden><span id="ctx-t"></span><span class="badge" id="ctx-b"></span></p>
     <img class="emo" id="emo" src="vendor/emoji/receipt.png" alt="" width="48" height="48">
     <p class="keynum" id="keynum" hidden></p>
     <p class="big idle" id="verdict">위 카드를 누르면 여기에 결과가 나와요</p>
     <p class="line" id="verdict-line">어선 1척의 실제 1시간 계측(10초마다 360번)으로 판정해요.</p>
     <ol class="steps" id="steps"></ol>
+    <details id="more" hidden><summary id="more-s">모든 단계 보기</summary><ol class="steps" id="steps-all"></ol></details>
     <details id="why" hidden><summary>판정 근거 보기</summary><div id="why-body"></div></details>
   </section>
   </div>
 
-  <section class="panel" aria-labelledby="try-h">
+  <section class="panel" id="try" aria-labelledby="try-h">
     <h2 id="try-h">직접 넣어 보기</h2>
     <label class="field" for="fuel">연료 유량을 몇 %로 보고할까요? <output id="fuel-out">100%</output></label>
     <input type="range" id="fuel" min="50" max="130" step="1" value="100">
@@ -70,6 +72,7 @@
     <p class="big2" id="fp">-</p>
     <p class="line" id="fp-line"></p>
     <ul class="rates" id="rates"></ul>
+    <p class="hint" id="rates-note"></p>
     <details><summary>시험 방법·출처</summary><p id="test-why"></p></details>
   </section>
 
@@ -81,10 +84,11 @@
 
   <footer class="foot">
     <p>게이트웨이·검증기관 키는 이 브라우저에서 만든 시험용 키예요. 감축량 기준선(설치 전 235 g/kWh)과 단가(톤당 2만 원)는 가정이고, 계측값은 실제 공개 데이터예요.</p>
-    <p>데이터: DataBio fishing vessel sensor data (Zenodo 10.5281/zenodo.3563390, CC BY 4.0) · 서명: tweetnacl(공개 도메인) · <a class="lnk" href="https://github.com/Ryugi62/gamchuk-receipt" target="_blank" rel="noopener">소스 코드 보기(새 탭)</a> · 그림: Microsoft Fluent Emoji(MIT)</p>
+    <p>데이터: DataBio fishing vessel sensor data (Zenodo 10.5281/zenodo.3563390, CC BY 4.0) · 서명: tweetnacl(공개 도메인) · 그림: Microsoft Fluent Emoji(MIT)</p>
+    <p><a class="lnk" href="https://github.com/Ryugi62/gamchuk-receipt" target="_blank" rel="noopener">소스 코드 보기(새 탭)</a></p>
   </footer>
 </main>
-<button class="top-btn" id="totop" aria-label="맨 위로" hidden>↑</button>
+<button class="top-btn" id="totop" aria-label="맨 위로" hidden><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5l-7 7m7-7l7 7M12 5v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <div class="cta"><button id="next">1번: 서명 없는 값 넣어 보기</button></div>
 <script src="vendor/nacl-fast.min.js"></script>
 <script type="module" src="app.js"></script>
