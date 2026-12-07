@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>감축 영수증 — 배당 근거를 직접 대조하는 솔라나 검증 층</title>
+<meta name="description" content="탄소감축 토큰증권의 배당 근거(감축량)를 투자자가 직접 대조하는 데모. 서명 없는 값 거부, 물리 불일치 보류, 검증기관 해제·정산.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header class="top">
+    <p class="eyebrow">감축 영수증 · Busan RWA · Solana</p>
+    <h1>배당 1원이 어느 계측에서 왔는지,<br>직접 눌러 확인해 보세요</h1>
+    <p class="sub">지갑·로그인 없이 됩니다. 아래 세 가지 중 하나를 눌러 보세요.</p>
+  </header>
+
+  <section class="scenarios" aria-label="시나리오">
+    <button class="card" data-s="unsigned" id="btn-unsigned">
+      <span class="num">1</span>
+      <span class="ttl">서명 없는 값 넣기</span>
+      <span class="desc">엑셀에서 고친 값은 영수증이 안 돼요</span>
+    </button>
+    <button class="card" data-s="under20" id="btn-under20">
+      <span class="num">2</span>
+      <span class="ttl">서명은 정상, 연료만 20% 적게</span>
+      <span class="desc">물리가 안 맞으면 보류돼요</span>
+    </button>
+    <button class="card" data-s="release" id="btn-release">
+      <span class="num">3</span>
+      <span class="ttl">검증기관 서명 → 해제·정산</span>
+      <span class="desc">보류분은 30일 안에 확인되면 정산돼요</span>
+    </button>
+  </section>
+
+  <section class="result" id="result" aria-live="polite">
+    <p class="big" id="verdict">시나리오를 눌러 보세요</p>
+    <p class="line" id="verdict-line">공개 어선 실측 1시간 구간(10초 × 360표본)을 씁니다.</p>
+    <ol class="steps" id="steps"></ol>
+    <details id="why"><summary>판정 근거 보기</summary><div id="why-body"></div></details>
+  </section>
+
+  <section class="panel" aria-labelledby="try-h">
+    <h2 id="try-h">직접 넣어 보기</h2>
+    <label class="field" for="fuel">연료 유량을 몇 %로 보고할까요? <output id="fuel-out">100%</output></label>
+    <input type="range" id="fuel" min="50" max="130" step="1" value="100">
+    <p class="hint" id="fuel-res">100%면 원본 그대로예요.</p>
+    <label class="field" for="day">검증기관이 보류 며칠째에 서명할까요? <output id="day-out">10일</output></label>
+    <input type="range" id="day" min="1" max="40" step="1" value="10">
+    <p class="hint">30일까지만 해제돼요. 바꾼 뒤 3번을 다시 눌러 보세요.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="ledger-h">
+    <h2 id="ledger-h">회차 장부 — 배당 재원은 판매대금</h2>
+    <p class="big2" id="div-t">-</p>
+    <p class="line">회차 t 배당(비용 10% 차감)</p>
+    <ul class="flow" id="flow"></ul>
+    <details><summary>계산식 보기</summary><p id="ledger-why"></p></details>
+  </section>
+
+  <section class="panel" aria-labelledby="test-h">
+    <h2 id="test-h">공개 실데이터로 잰 탐지율</h2>
+    <p class="big2" id="fp">-</p>
+    <p class="line" id="fp-line">정상 구간을 잘못 보류한 비율</p>
+    <ul class="rates" id="rates"></ul>
+    <details><summary>시험 방법·출처</summary><p id="test-why"></p></details>
+  </section>
+
+  <section class="panel" aria-labelledby="chain-h">
+    <h2 id="chain-h">솔라나 데브넷 영수증</h2>
+    <p class="line" id="chain-line">불러오는 중…</p>
+    <ul class="txs" id="txs"></ul>
+  </section>
+
+  <footer class="foot">
+    <p>데모의 게이트웨이·검증기관 키는 이 브라우저에서 만든 대역 키이고, 감축량 기준선(설치 전 235 g/kWh)과 단가(2만 원)는 가정이에요. 계측값은 실제 공개 데이터예요.</p>
+    <p>데이터: DataBio fishing vessel sensor data (Zenodo 10.5281/zenodo.3563390, CC BY 4.0) · 서명: tweetnacl(공개 도메인) · <a href="https://github.com/Ryugi62/gamchuk-receipt">소스 코드</a></p>
+  </footer>
+</main>
+<div class="cta"><button id="next">1번부터 차례로 보기</button></div>
+<script src="vendor/nacl-fast.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

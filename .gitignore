@@ -4,3 +4,4 @@ target/
 .anchor/
 test-ledger/
 data/raw/
+_site/

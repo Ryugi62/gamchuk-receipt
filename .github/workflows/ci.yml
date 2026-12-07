@@ -57,6 +57,10 @@ jobs:
           solana-keygen pubkey target/deploy/gamchuk_receipt-keypair.json
       - name: 도메인 시험(node:test)
         run: node --test tests/*.test.mjs
+      - name: lock 파일(SBF 툴체인 rustc 1.84에 맞는 버전으로)
+        run: |
+          CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback cargo generate-lockfile
+          grep -A1 -E 'name = "(toml_edit|proc-macro-crate)"' Cargo.lock || true
       - name: Rust 규칙 단위 시험(cargo test)
         run: cargo test --lib -p gamchuk-receipt -- --nocapture
       - name: 빌드 + 로컬 검증기 통합 시험(anchor test)

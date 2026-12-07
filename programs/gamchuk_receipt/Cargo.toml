@@ -3,6 +3,7 @@ name = "gamchuk-receipt"
 version = "0.1.0"
 description = "감축 영수증 — 탄소감축 토큰증권 배당 근거의 구간 장부"
 edition = "2021"
+rust-version = "1.84"
 license = "MIT"
 
 [lib]
