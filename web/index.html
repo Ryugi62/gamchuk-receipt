@@ -9,10 +9,12 @@
 </head>
 <body>
 <main>
+  <div class="hero">
+  <div class="left">
   <header class="top">
     <p class="eyebrow">감축 영수증 · 부산 RWA 트랙 · 솔라나</p>
     <h1>배당 1원이 어느 계측에서 왔는지,<br>직접 눌러 확인해 보세요</h1>
-    <p class="sub">지갑·로그인 없이 바로 돼요. 계측값은 실제 공개 어선 데이터이고, 서명 키는 이 브라우저에서 만든 시험용 키예요.</p>
+    <p class="sub">지갑·로그인 없이 바로 돼요. 계측값은 실제 공개 어선 데이터예요. 계측기·검증기관·등록부·수탁 계좌의 서명은 이 브라우저에서 만든 시험용 키로 대신해요.</p>
   </header>
 
   <section class="scenarios" aria-label="시나리오">
@@ -24,7 +26,7 @@
     <button class="card" data-s="under20" id="btn-under20">
       <span class="num">2</span>
       <span class="ttl">서명은 정상, 연료만 20% 적게</span>
-      <span class="desc">물리가 안 맞으면 보류돼요</span>
+      <span class="desc">연료와 엔진 출력이 안 맞으면 보류돼요</span>
     </button>
     <button class="card" data-s="release" id="btn-release">
       <span class="num">3</span>
@@ -32,15 +34,18 @@
       <span class="desc">보류분은 30일 안에 확인되면 정산돼요</span>
     </button>
   </section>
+  </div>
 
   <section class="result" id="result" aria-live="polite">
-    <p class="emo" id="emo" aria-hidden="true">🧾</p>
+    <p class="ctx" id="ctx" hidden></p>
+    <img class="emo" id="emo" src="vendor/emoji/receipt.png" alt="" width="48" height="48">
     <p class="keynum" id="keynum" hidden></p>
     <p class="big idle" id="verdict">위 카드를 누르면 여기에 결과가 나와요</p>
     <p class="line" id="verdict-line">어선 1척의 실제 1시간 계측(10초마다 360번)으로 판정해요.</p>
     <ol class="steps" id="steps"></ol>
     <details id="why" hidden><summary>판정 근거 보기</summary><div id="why-body"></div></details>
   </section>
+  </div>
 
   <section class="panel" aria-labelledby="try-h">
     <h2 id="try-h">직접 넣어 보기</h2>
@@ -61,7 +66,7 @@
   </section>
 
   <section class="panel" aria-labelledby="test-h">
-    <h2 id="test-h">공개 실데이터로 잰 탐지율</h2>
+    <h2 id="test-h">공개 실데이터로 잰 결과</h2>
     <p class="big2" id="fp">-</p>
     <p class="line" id="fp-line"></p>
     <ul class="rates" id="rates"></ul>
@@ -76,10 +81,11 @@
 
   <footer class="foot">
     <p>게이트웨이·검증기관 키는 이 브라우저에서 만든 시험용 키예요. 감축량 기준선(설치 전 235 g/kWh)과 단가(톤당 2만 원)는 가정이고, 계측값은 실제 공개 데이터예요.</p>
-    <p>데이터: DataBio fishing vessel sensor data (Zenodo 10.5281/zenodo.3563390, CC BY 4.0) · 서명: tweetnacl(공개 도메인) · <a class="lnk" href="https://github.com/Ryugi62/gamchuk-receipt">소스 코드 보기</a></p>
+    <p>데이터: DataBio fishing vessel sensor data (Zenodo 10.5281/zenodo.3563390, CC BY 4.0) · 서명: tweetnacl(공개 도메인) · <a class="lnk" href="https://github.com/Ryugi62/gamchuk-receipt" target="_blank" rel="noopener">소스 코드 보기(새 탭)</a> · 그림: Microsoft Fluent Emoji(MIT)</p>
   </footer>
 </main>
-<div class="cta"><button id="next">1번부터 눌러 보기</button></div>
+<button class="top-btn" id="totop" aria-label="맨 위로" hidden>↑</button>
+<div class="cta"><button id="next">1번: 서명 없는 값 넣어 보기</button></div>
 <script src="vendor/nacl-fast.min.js"></script>
 <script type="module" src="app.js"></script>
 </body>
