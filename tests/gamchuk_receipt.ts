@@ -127,4 +127,8 @@ describe("감축 영수증 프로그램", () => {
     await anchorBatch(1, 18000, 1_000);
     await expectErr(() => closePeriod(periodPda(1, 18000), false, stranger), "NotAdmin");
   });
+
+  it("12 정시 칸이 아닌 구간(3600에 겹치는 3601 시작)은 InvalidWindow — 겹치는 구간 이중 앵커 차단", async () => {
+    await expectErr(() => anchorBatch(1, 3601, 199_000), "InvalidWindow");
+  });
 });

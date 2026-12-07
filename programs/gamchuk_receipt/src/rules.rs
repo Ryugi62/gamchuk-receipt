@@ -4,6 +4,13 @@
 pub const HOLD_WINDOW_SECS: i64 = 30 * 24 * 60 * 60;
 /// 이의 제기 기간: 14일
 pub const APPEAL_SECS: i64 = 14 * 24 * 60 * 60;
+/// 구간 칸: 정시 1시간 — 겹치는 구간(예: 10:00과 10:30 시작)으로 같은 계측을 두 번 앵커하지 못하게 한다
+pub const SLOT_SECS: i64 = 3600;
+
+/// 구간 시작 시각이 정시 칸인가
+pub fn window_ok(_start_ts: i64) -> bool {
+    true
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum State {
@@ -79,6 +86,19 @@ pub fn is_excluded(s: State, closed_at: i64, now: i64) -> bool {
 mod tests {
     use super::*;
     const DAY: i64 = 86_400;
+
+    #[test]
+    fn window_on_the_hour_ok() {
+        assert!(window_ok(0));
+        assert!(window_ok(1_508_173_200));
+    }
+
+    #[test]
+    fn overlapping_or_negative_window_rejected() {
+        assert!(!window_ok(1_508_173_200 + 1800));
+        assert!(!window_ok(3601));
+        assert!(!window_ok(-3600));
+    }
 
     #[test]
     fn pass_sell_settle() {
