@@ -54,5 +54,18 @@ test('칩은 결과 카드 위쪽(판정어보다 앞)에 있다', () => { const
 test('처리 단계 배지는 단계 이름(해제·보정·정산)', () => { assert.match(app(), /settle: '정산'/); });
 test('정산 단계는 다음 회차 배당(장부·보류 문장과 같은 회차)', async () => {
   const src = readFileSync(new URL('../application/scenarios.js', import.meta.url), 'utf8');
-  assert.match(src, /다음 회차 배당/);
+  assert.match(src, /다음 회차 배당에 넣었어요/);
 });
+
+// 8차 검수 공통 지적
+test('하단 버튼 띠는 누르기를 가로채지 않는다(버튼만 받음)', () => {
+  assert.match(css(), /\.cta \{[^}]*pointer-events:none/); assert.match(css(), /\.cta button \{[^}]*pointer-events:auto/);
+});
+test('h1은 줄 균형(text-wrap:balance)', () => { assert.match(css(), /h1 \{[^}]*text-wrap:balance/); });
+test('펼침 목록은 위에 보인 단계를 다시 넣지 않는다', () => { assert.match(app(), /steps\.filter\(\(s\) => !keys\.includes\(s\.key\)\)/); });
+test('판매 단계 배지는 「판매」, 정산 단계 제목은 「수탁 입금 확인」', async () => {
+  assert.match(app(), /sale: '판매'/);
+  const src = readFileSync(new URL('../application/scenarios.js', import.meta.url), 'utf8');
+  assert.match(src, /step\('settle', '수탁 입금 확인'/);
+});
+test('직접 넣어 보기로 내려가면 방문 기록을 남겨 뒤로 가기가 3번 결과로 온다', () => { assert.match(app(), /pushState\(\{ s: current \}, '', '#try'\)/); });

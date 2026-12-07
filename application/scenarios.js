@@ -69,18 +69,18 @@ export function runScenario(kind, ctx) {
   if (!ctx.verifier.verify(msg, vs)) { step('release', '검증기관 서명', false, '서명이 맞지 않아요'); return { ...res, outcome: 'rejected', state }; }
   try {
     state = L.release(state, t0, t0 + day * DAY);
-    step('release', `${day}일째 검증기관 서명 → 해제`, true, '교정 성적서 대조 후 서명(30일 이내)');
+    step('release', `${day}일째 검증기관 서명`, true, '교정 성적서 대조 후 서명(30일 이내)');
   } catch (e) {
-    step('release', `${day}일째 검증기관 서명`, false, '30일이 지나 해제할 수 없어요 — 이의 14일 뒤 제외');
+    step('release', `${day}일째 검증기관 서명`, false, '30일이 지나 해제할 수 없어요 — 이의 신청 14일이 지나면 제외');
     return { ...res, outcome: 'expired', state };
   }
   // 검증기관이 교정 성적서로 유량계 오차를 확인 → 보정한 원본 값으로 감축량을 다시 계산해 판매(과소 보고로 부풀린 감축량은 팔지 않는다)
   const corrected = reductionOf(summarize(ctx.window));
-  step('correct', '유량계 오차 보정', true, `유량계 −20% 오차 확인 → 보정 감축량 ${(corrected / 1e6).toFixed(3)}톤 CO₂(보고값 ${(reductionG / 1e6).toFixed(3)}톤)`);
+  step('correct', '유량계 오차', true, `유량계 −20% 오차 확인 → 보정 감축량 ${(corrected / 1e6).toFixed(3)}톤 CO₂(보고값 ${(reductionG / 1e6).toFixed(3)}톤)`);
   state = L.sell(state, corrected);
   const saleKrw = Math.round((corrected / 1e6) * DEMO_PRICE);
   step('sale', '판매 기록', true, `등록부 일련번호 1회 기록 · ${saleKrw.toLocaleString('ko-KR')}원`);
   state = L.settle(state);
-  step('settle', '정산', true, '수탁 입금 확인 서명 — 다음 회차 배당에 넣었어요(한 번만)');
+  step('settle', '수탁 입금 확인', true, '입금 확인 서명 — 다음 회차 배당에 넣었어요(한 번만)');
   return { ...res, outcome: 'settled', state, saleKrw, correctedG: corrected };
 }
