@@ -32,8 +32,8 @@
 ## 솔라나 프로그램 (`programs/gamchuk_receipt`, Anchor 0.31)
 지시문 5개 — `anchor_batch`(게이트웨이 서명 구간 앵커, PDA = 설비·시작 시각) · `close_period`(통과/보류, 음수 구간은 즉시 차감) · `release_hold`(검증기관, 30일 넘으면 `HoldExpired`) · `record_sale`(등록부 일련번호 1회) · `settle`(수탁 입금 확인 → 배당 풀 1회 합산) + 설정 `initialize`.
 - 규칙은 `src/rules.rs` 순수 함수(anchor 모름) — 웹 데모의 `domain/ledger.js`와 같은 규칙.
-- 시험: Rust 규칙 단위 10 + 로컬 검증기 통합 11 (GitHub Actions `build-test`), 도메인·시나리오·화면·README·데브넷 영수증 대조 97 (`node --test tests/*.test.mjs`).
-- 데브넷: 프로그램 [`6zupno9oFU7DSCcjCcNEgNXb9ckNnsYw5LtNNLkHnhJJ`](https://explorer.solana.com/address/6zupno9oFU7DSCcjCcNEgNXb9ckNnsYw5LtNNLkHnhJJ?cluster=devnet) 배포 완료(sbpf v3). 시나리오 트랜잭션 10건(성공 6 · 의도된 거부 4 — 서명 아닌 키 앵커·해제 전 판매·검증기관 아닌 해제·재정산) 전부 finalized, 정산 풀 907원 = 데모 3번 정산액. 영수증 `receipts/devnet.json`·데모 하단.
+- 시험: Rust 규칙 단위 12 + 로컬 검증기 통합 12 (GitHub Actions `build-test`), 도메인·시나리오·화면·README·데브넷 영수증 대조 99 (`node --test tests/*.test.mjs`).
+- 데브넷: 프로그램 [`6zupno9oFU7DSCcjCcNEgNXb9ckNnsYw5LtNNLkHnhJJ`](https://explorer.solana.com/address/6zupno9oFU7DSCcjCcNEgNXb9ckNnsYw5LtNNLkHnhJJ?cluster=devnet) 배포 완료(sbpf v3). 시나리오 트랜잭션 11건(성공 6 · 의도된 거부 5 — 서명 아닌 키 앵커 NotGateway·겹치는 구간 InvalidWindow·해제 전 판매·검증기관 아닌 해제·재정산, 체인 로그 오류 코드 대조) 전부 finalized, 정산 풀 907원 = 데모 3번 정산액. 영수증 `receipts/devnet.json`·데모 하단.
 
 ## 구조
 `domain/`(순수 규칙) ← `application/`(시나리오 조립) ← `adapters/`(서명) ← `web/`(정적 데모) · `programs/`(솔라나) · `experiments/`(실데이터 시험) · `scripts/`(데브넷 시나리오·사이트 묶음).

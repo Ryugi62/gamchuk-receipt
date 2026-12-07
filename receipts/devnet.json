@@ -1,64 +1,69 @@
 {
   "cluster": "devnet",
   "programId": "6zupno9oFU7DSCcjCcNEgNXb9ckNnsYw5LtNNLkHnhJJ",
-  "config": "H2QrQrATxdm5LXHBYGcExTEnQoCVCzv5mZn1oauetFuv",
-  "period": "6k7GpNosbYXQUrpNQSudaKDodqed68GWFF5Z5rmQPbCK",
+  "config": "8nDTeZhmM5nqsq3T2Ly94AnC9JntJeTboaYw9o9o1u52",
+  "period": "ABVFgjidS7gQy27QXco4Ta32fLGLEz5Nq7KbP3AcbzTN",
   "periodState": 5,
   "poolKrw": "907",
   "domainVerdict": "hold",
   "reductionG": 361654,
   "correctedG": 43197,
   "saleKrw": 907,
-  "at": "2026-12-07T17:38:23.189Z",
+  "at": "2026-12-07T17:52:41.195Z",
   "txs": [
     {
       "label": "initialize(역할 키 등록)",
-      "sig": "5fWAFTpcnfBxy3eAiMebRtD1EwEnuh7RAQjzmQqyMHexowbw5ob7LBktcdFAPpLowtxXh88XDBxY1Rvc96FNHd5y",
+      "sig": "4fDEzH6CRXEreE2NbqYcDWbUzrj2tyZU2tcQ81ZPHXkoPHLg2NfmCrbo9QXUvSaZJgrt73177nbT5J55mmmyXXK8",
       "ok": true
     },
     {
       "label": "① 게이트웨이가 아닌 키의 앵커 → NotGateway 거부",
-      "sig": "2dU8mopDxBPEFxF3EjMLmoWf1CxxmTvEFaW6Ftqw7ExPvGbqqTmnFiH5ezBBmZoQvyQgsxG7Unjpw85ifPMNCxB8",
+      "sig": "465wHxeTUTM9nAqmHKwLEZUbYoPB1wDB8nTKEQRtDfuVu6soUZqAFwNRFydriKmDtAkXhamJoNajtNWeeGfUs92m",
+      "ok": false
+    },
+    {
+      "label": "① 겹치는 구간(정시+30분 시작)으로 같은 계측 재앵커 → InvalidWindow 거부",
+      "sig": "QvrAVn2AzT74rqzjUFFdNxCfJ7VUZTXoNFytdcmvw5qi5yTPpwsb1swyzS4ut1vXvQA36NbXmAMpypeVQGz5Hsf",
       "ok": false
     },
     {
       "label": "② anchor_batch(게이트웨이 서명 구간 앵커)",
-      "sig": "28zJSTAeD5KB9wRgJHQLx8rpmnGbBkFGFVWS9SKvpc2AkHrE94gUEanvbXFYx8LJk7yMXhvVyYwRWrkCTpDJoeZN",
+      "sig": "su6PQyvGE71dztxuWna73NMEtBwHYQrcUzai8yHjYASfF5ce6WLbqQP4WQdRq6pNYHdngzra6wFVRc91u5Nr7Mo",
       "ok": true
     },
     {
       "label": "② close_period(보류 — 연료↔출력 불일치)",
-      "sig": "4eQfYpo3Po8KCchjmSNHtvVQYa22EytbfosT46RSFx3ZF8XDoX7uxqaeAfd2ja2FFt5qcHgctaiEzStW9pJx3PDW",
+      "sig": "N1BrydF149N7Qno66ov7HrZ8nqQoLHNMmkdP6j4Ju4JyoexwqqrTXgGRWVXNVVBsVytdsEaNekEEpad5VvGhrSj",
       "ok": true
     },
     {
       "label": "③ 보류분 해제 전 판매 → InvalidTransition 거부",
-      "sig": "48DdHmY6L2QGFJGSw4dJQNXZkxTHk2BwAYcauDwNVEXK5BntygMH454dr3nNyMeTwSRWqU9pburois9hf1A2RSgx",
+      "sig": "3rNM6UzF1buxdshLps6NKrHT9PQHkmmENkwo5QFTFsKHmhb9MJ9z3nzdrLGNHXp62dZjCspMqwgasZfRqaDHRn1r",
       "ok": false
     },
     {
       "label": "③ 검증기관이 아닌 키의 해제 → NotVerifier 거부",
-      "sig": "kufo17r3L2S2DZtXGnWGYhnVAK8CD9shuW7zhyAKwmuoEafkaD2peRHTMuSBEANo2umnsQgc84nuo77DAejSBbB",
+      "sig": "VyAv9x3LQtpDwyqUFKbEvebQ9cqEDS6S7LzuPFGZKedarbjAQnCFkAj724tVgD2JjVi8beWhYaoUeysS8pfKkhc",
       "ok": false
     },
     {
       "label": "③ release_hold(검증기관 서명 해제, 30일 이내)",
-      "sig": "4VWUXuiXmigXtZgoe4f76HxXKyvq3jQYM63UgaPC2JKPbBowuEz6ifzs5Ufej4uEVJJfvd9tG6k2W9uoaE11ce3k",
+      "sig": "YK7sfAWXq5g2j9v8sPgzsRU67T2JVsQzpiGfd8ptLU8FoSz862CJd8mYWczwQ86o6KFDqf2udVoH5eRpQQRpKTd",
       "ok": true
     },
     {
       "label": "③ record_sale(등록부 일련번호 1회 기록)",
-      "sig": "2HEiaEdAhUieT26W7oFdVBVNRs2jqnm6sAXccZCBGL5RXEagHAmzeLmbRvsUsNSqyPqMnvvqx4dctVWygQrWrEpv",
+      "sig": "438nwg8vBxUf56wYzEoeUSBTPswQgNZyFNcs3pTUantS5pYzrhPXWu2yNmpghCj479VzxG1W6M8PFMhotwwVeV4Z",
       "ok": true
     },
     {
       "label": "③ settle(수탁 입금 확인 → 배당 풀 합산)",
-      "sig": "4RaVFBpeXTRQCybogtn6gHLDWDSaG556DNhJohppuwpAUNBn7dmaJ1hMTqbcg7h5m3ETW2fTuaAyVci4t75BCDoL",
+      "sig": "44aEGcYhnkuY9dRMdu35RzusXwPit6kwxZ7TQwxc7K5RoLicGLbuSruaSNXoaSYw7tZJt8yTPQFks2ezB45RWEkg",
       "ok": true
     },
     {
       "label": "재청구: 같은 구간 두 번째 정산 → InvalidTransition 거부",
-      "sig": "Xwniaf23JjwqX84xuLMEw2PUFuPJK2yumPBN7sWFZb73fc65RA8QU2dQMH3B1zTJ5odCmhHFP4gNRU6vuLuXNN9",
+      "sig": "3cCrVugTVKV67pwbQwLKhHAuhHiruWLWYfd1aj4KDmCiR64SDeLR943tTDTYP12A4hzVYLjrhK7PvzWBSWn3wHsA",
       "ok": false
     }
   ]

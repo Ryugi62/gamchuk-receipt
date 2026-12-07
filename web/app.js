@@ -179,7 +179,7 @@ try {
 } catch {
   $('chain-h').textContent = '솔라나 데브넷 배포'; $('chain-b').hidden = false;
   $('chain-line').textContent = '솔라나 시험망(데브넷)에 곧 올라가요. 프로그램은 이미 만들어 시험을 통과했고, 그전까지는 아래 시험 기록으로 확인할 수 있어요.';
-  $('txs').innerHTML = [['솔라나 프로그램', '명령 5개(앵커·상태 확정·보류 해제·판매·정산) + 설정 1개'], ['시험', '규칙 단위 10개 + 로컬 검증기 통합 11개 통과 · <a href="https://github.com/Ryugi62/gamchuk-receipt/actions" target="_blank" rel="noopener">시험 기록 보기</a>']].map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('');
+  $('txs').innerHTML = [['솔라나 프로그램', '명령 5개(앵커·상태 확정·보류 해제·판매·정산) + 설정 1개'], ['시험', '규칙 단위 12개 + 로컬 검증기 통합 12개 통과 · <a href="https://github.com/Ryugi62/gamchuk-receipt/actions" target="_blank" rel="noopener">시험 기록 보기</a>']].map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('');
 }
 
 try { history.scrollRestoration = 'manual'; } catch {}
