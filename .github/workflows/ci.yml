@@ -66,7 +66,7 @@ jobs:
       - name: 빌드 + 로컬 검증기 통합 시험(anchor test)
         run: |
           set -o pipefail
-          cargo build-sbf --tools-version v1.56 --manifest-path programs/gamchuk_receipt/Cargo.toml --sbf-out-dir target/deploy 2>&1 | tail -15
+          cargo build-sbf --tools-version v1.56 --arch v0 --manifest-path programs/gamchuk_receipt/Cargo.toml --sbf-out-dir target/deploy 2>&1 | tail -15
           mkdir -p target/idl target/types
           anchor idl build -p gamchuk_receipt -o target/idl/gamchuk_receipt.json -t target/types/gamchuk_receipt.ts 2>&1 | tail -15
           ls -la target/deploy target/idl
