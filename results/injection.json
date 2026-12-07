@@ -1,0 +1,107 @@
+{
+  "generated_by": "experiments/injection.mjs",
+  "seed": 20261207,
+  "dataset": {
+    "name": "DataBio fishing vessel sensor data, ship_1 (1 month, 10 s)",
+    "url": "https://zenodo.org/records/3563390",
+    "doi": "10.5281/zenodo.3563390",
+    "license": "CC BY 4.0",
+    "accessed": "2026-12-07",
+    "sha256": "12919b1352da6b61f92a4034f1066617658023c8166ea79d1ffbf39185f35e76",
+    "rows": 259503,
+    "rows_skipped_nonnumeric": 1,
+    "columns": {
+      "fuel": "ME_FO_consumption (l/h)",
+      "power": "propeller_shaft_output (kW, 추정)",
+      "speed": "ship_speed_actual (knot)",
+      "rpm": "propeller_shaft_rpm (1/min)"
+    }
+  },
+  "fuel_density_kg_per_l_median": 0.85,
+  "fuel_density_used": 0.85,
+  "windows": {
+    "hourly_total": 722,
+    "hourly_full": 720,
+    "train": 288,
+    "test": 432,
+    "test_running": 276
+  },
+  "clean": {
+    "n": 276,
+    "held": 2,
+    "false_positive_pct": 0.7,
+    "reasons": {
+      "flat": 2
+    },
+    "held_with_impossible_spike_10x": 0,
+    "false_positive_pct_excl_sensor_fault": 0.7,
+    "warning_windows": 16,
+    "warning_pct": 5.8
+  },
+  "baseline_points": 212,
+  "tol": {
+    "sfocMinRel": 0.05,
+    "sfocK": 4,
+    "powerMinRel": 0.2,
+    "powerK": 4,
+    "propMinRel": 0.2,
+    "propK": 4,
+    "fuelPropMinRel": 0.2,
+    "fuelPropK": 4,
+    "spikeRel": 1,
+    "flatMin": 30,
+    "coverage": 0.9
+  },
+  "injection": {
+    "fuel_under20": {
+      "label": "연료 20% 과소(서명 정상·값 틀림)",
+      "n": 274,
+      "detected": 256,
+      "rate_pct": 93.4,
+      "hold_or_warning_pct": 94.5
+    },
+    "fuel_under10": {
+      "label": "연료 10% 과소",
+      "n": 274,
+      "detected": 256,
+      "rate_pct": 93.4,
+      "hold_or_warning_pct": 94.5
+    },
+    "power_over15": {
+      "label": "축출력계 15% 과대",
+      "n": 274,
+      "detected": 260,
+      "rate_pct": 94.9,
+      "hold_or_warning_pct": 95.6
+    },
+    "fuel_power_under20": {
+      "label": "연료·출력 동시 20% 과소(속도만 정상)",
+      "n": 274,
+      "detected": 132,
+      "rate_pct": 48.2,
+      "hold_or_warning_pct": 82.1
+    },
+    "flat20min": {
+      "label": "연료계 평탄 20분(센서 멈춤)",
+      "n": 274,
+      "detected": 273,
+      "rate_pct": 99.6,
+      "hold_or_warning_pct": 99.6
+    },
+    "missing30": {
+      "label": "결측 30%",
+      "n": 274,
+      "detected": 274,
+      "rate_pct": 100,
+      "hold_or_warning_pct": 100
+    },
+    "spike": {
+      "label": "급변(한 표본 연료 3배)",
+      "n": 274,
+      "detected": 256,
+      "rate_pct": 93.4,
+      "hold_or_warning_pct": 94.2
+    }
+  },
+  "note": "앞 40% 시간 구간으로 기준선(그 안에서 임계값 조정), 뒤 60% 중 기관 가동 구간(평균 출력 ≥300kW)으로 판정. 주입은 원본에서 통과한 구간에만 1유형씩. 원자료 자체의 실제 이상도 오탐으로 센다(보수적)."
+}

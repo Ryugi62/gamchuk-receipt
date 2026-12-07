@@ -63,11 +63,11 @@ test('장 8 숫자 예 재현: 1,000 = 920 통과 + 80 보류 → 50 해제 · 3
 function syntheticWindow(seed, { fuelScale = 1, powerScale = 1 } = {}) {
   const out = []; let x = seed;
   const rnd = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; };
-  const p0 = 2000 + 1500 * rnd(); const v0 = 9 + 4 * rnd();
+  const p0 = 2000 + 1500 * rnd(); const v0 = 12 * Math.cbrt(p0 / 3000) * (1 + 0.03 * (rnd() - 0.5));
   for (let i = 0; i < 360; i++) {
     const p = p0 * (1 + 0.02 * (rnd() - 0.5));
     const sfoc = 210 * (1 + 0.01 * (rnd() - 0.5));
-    out.push({ t: i * 10, fuel_lph: (sfoc * p / 1000 / 0.85) * fuelScale, power_kw: p * powerScale, speed_kn: v0 * (1 + 0.02 * (rnd() - 0.5)) });
+    out.push({ t: i * 10, fuel_lph: (sfoc * p / 1000 / 0.85) * fuelScale, power_kw: p * powerScale, speed_kn: v0 * (1 + 0.02 * (rnd() - 0.5)), rpm: 100 * Math.cbrt(p * powerScale / 1150) * (1 + 0.004 * (rnd() - 0.5)) });
   }
   return out;
 }
@@ -106,4 +106,16 @@ test('영수증: 서명 뒤 값 1개를 바꾸면 거부, 서명 없으면 거�
   assert.equal(checkReceipt(win, sig, fakeVerify).ok, true);
   assert.equal(checkReceipt({ ...win, fuel: 101 }, sig, fakeVerify).ok, false);
   assert.equal(checkReceipt(win, null, fakeVerify).reason, 'unsigned');
+});
+
+test('보조 경고: 속도만 어긋나면(출력↔속도) 보류가 아니라 경고', () => {
+  const w = syntheticWindow(11).map((s) => ({ ...s, speed_kn: s.speed_kn * 0.3 }));
+  const r = crossCheck(summarize(w), base);
+  assert.equal(r.verdict, 'pass', JSON.stringify(r));
+  assert.ok(r.warnings.some((x) => x.code === 'power_speed_mismatch'));
+});
+
+test('평탄은 짝 신호가 움직일 때만: 연료·출력이 함께 멈춘 기록 중단은 평탄으로 세지 않는다', () => {
+  const w = syntheticWindow(12); for (let i = 200; i < 360; i++) { w[i].fuel_lph = w[199].fuel_lph; w[i].power_kw = w[199].power_kw; }
+  assert.ok(!crossCheck(summarize(w), base).reasons.some((x) => x.code === 'flat' && x.signal === 'fuel_lph'));
 });

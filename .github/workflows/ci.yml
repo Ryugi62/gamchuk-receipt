@@ -38,7 +38,12 @@ jobs:
           fi
           echo "$HOME/.local/share/solana/install/active_release/bin" >> $GITHUB_PATH
       - name: Anchor CLI 설치
-        run: npm i -g @coral-xyz/anchor-cli@${ANCHOR_VERSION} && anchor --version
+        run: |
+          mkdir -p $HOME/.local/bin
+          curl -sSfL -o $HOME/.local/bin/anchor https://github.com/solana-foundation/anchor/releases/download/v${ANCHOR_VERSION}/anchor-${ANCHOR_VERSION}-x86_64-unknown-linux-gnu
+          chmod +x $HOME/.local/bin/anchor
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+          $HOME/.local/bin/anchor --version
       - name: 의존성
         run: npm install --no-audit --no-fund
       - name: 키 준비(로컬 검증기용 지갑 + 프로그램 키)
@@ -51,11 +56,13 @@ jobs:
           echo "$PROGRAM_KEYPAIR" > target/deploy/gamchuk_receipt-keypair.json
           solana-keygen pubkey target/deploy/gamchuk_receipt-keypair.json
       - name: 도메인 시험(node:test)
-        run: node --test test/*.test.mjs
+        run: node --test tests/*.test.mjs
       - name: Rust 규칙 단위 시험(cargo test)
         run: cargo test --lib -p gamchuk-receipt -- --nocapture
       - name: 빌드 + 로컬 검증기 통합 시험(anchor test)
-        run: anchor test 2>&1 | tee anchor-test.log
+        run: |
+          set -o pipefail
+          anchor test 2>&1 | tee anchor-test.log
       - name: 결과 확인
         run: |
           grep -E "passing|failing" anchor-test.log

@@ -3,7 +3,7 @@
   "private": true,
   "license": "MIT",
   "scripts": {
-    "test:domain": "node --test test/*.test.mjs",
+    "test:domain": "node --test tests/*.test.mjs",
     "experiment": "node experiments/injection.mjs"
   },
   "dependencies": {
