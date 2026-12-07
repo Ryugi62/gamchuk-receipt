@@ -45,3 +45,14 @@ test('결과 카드에 판정어를 숨기지 않고, 다른 시나리오로 가
 test('감축량 숫자 뒤 단위는 「톤 CO₂」(맨 「톤」 남김 없음)', () => {
   assert.doesNotMatch(app(), /\}톤(?! CO₂)/);
 });
+
+// 7차 검수 공통 지적
+test('슬라이더 값 칸은 줄바꿈하지 않는다', () => { assert.match(css(), /\.field output[^}]*white-space:nowrap/); });
+test('h1에 강제 줄바꿈이 없다', () => { assert.doesNotMatch(html(), /<h1>[^<]*<br>/); });
+test('호버 효과는 마우스 기기에서만', () => { assert.match(css(), /@media \(hover:hover\)/); assert.doesNotMatch(css(), /^\.chip:hover/m); });
+test('칩은 결과 카드 위쪽(판정어보다 앞)에 있다', () => { const h = html(); assert.ok(h.indexOf('id="chips"') < h.indexOf('id="verdict"')); });
+test('처리 단계 배지는 단계 이름(해제·보정·정산)', () => { assert.match(app(), /settle: '정산'/); });
+test('정산 단계는 다음 회차 배당(장부·보류 문장과 같은 회차)', async () => {
+  const src = readFileSync(new URL('../application/scenarios.js', import.meta.url), 'utf8');
+  assert.match(src, /다음 회차 배당/);
+});

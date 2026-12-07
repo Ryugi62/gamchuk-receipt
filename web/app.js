@@ -20,6 +20,7 @@ const TEXT = {
 };
 const NAME = { unsigned: '1/3 · 서명 없는 값 넣기', under20: '2/3 · 서명은 정상, 연료만 20% 적게', release: '3/3 · 검증기관 서명 → 해제·정산' };
 const BADGE = { yes: '통과', no: '거부', wait: '보류' };
+const DONE = { anchor: '기록', release: '해제', correct: '보정', sale: '기록', settle: '정산' };
 const CTA = ['1번: 서명 없는 값 넣어 보기', '2번: 연료를 20% 줄여 보내 보기', '3번: 검증기관 서명으로 풀어 보기', '내 값으로 직접 넣어 보기'];
 const BCLS = { rejected: 'no', held: 'wait', passed: 'yes', settled: 'yes', expired: 'no' };
 const KEYSTEP = { unsigned: null, under20: ['receipt', 'anchor', 'close'], release: ['release', 'correct', 'settle'] };
@@ -46,13 +47,14 @@ function show(kind, r) {
   if (r.outcome === 'settled') line2 = `유량계가 연료를 20% 적게 재서 부풀었던 감축량을 바로잡아, 실제 절감분 ${t3(r.correctedG)}톤 CO₂만 정산했어요.`;
   $('verdict-line').textContent = line2 || line;
   const SIMPLE = { close: (s) => (s.wait ? '연료소비율이 같은 출력대 기준보다 20% 낮아요' : s.detail) };
-  const li = (s) => { const k = s.ok ? 'yes' : (s.wait ? 'wait' : 'no'); const d = SIMPLE[s.key] ? SIMPLE[s.key](s) : s.detail; return `<li class="${k}"><b><span class="badge">${BADGE[k]}</span>${s.label}</b><span>${d || ''}</span></li>`; };
+  const li = (s) => { const k = s.ok ? 'yes' : (s.wait ? 'wait' : 'no'); const d = SIMPLE[s.key] ? SIMPLE[s.key](s) : s.detail; return `<li class="${k}"><b><span class="badge">${k === 'yes' && DONE[s.key] ? DONE[s.key] : BADGE[k]}</span>${s.label}</b><span>${d || ''}</span></li>`; };
   const keys = KEYSTEP[kind];
   const shown = keys ? r.steps.filter((s) => keys.includes(s.key)) : r.steps;
   $('steps').innerHTML = shown.map(li).join('');
-  $('more').hidden = !(keys && r.steps.length > shown.length);
-  $('more-s').textContent = `모든 단계 보기(${r.steps.length}개)`;
-  $('steps-all').innerHTML = r.steps.map(li).join('');
+  $('more').hidden = true;
+  const extraSteps = keys && r.steps.length > shown.length;
+  $('why-s').textContent = extraSteps ? `모든 단계(${r.steps.length}개)·판정 근거 보기` : '판정 근거 보기';
+  $('steps-all').innerHTML = extraSteps ? r.steps.map(li).join('') : '';
   const sm = r.summary;
   $('why').hidden = false;
   $('why-body').innerHTML = sm ? `<p>구간 시작 ${new Date(win.start * 1000).toISOString().slice(0, 16).replace('T', ' ')} UTC · 표본 ${sm.n}개 · 연료 ${sm.fuel_lph.toFixed(0)} l/h · 엔진 축출력 ${sm.power_kw.toFixed(0)} kW · 속도 ${sm.speed_kn.toFixed(1)} kn · 회전수 ${sm.rpm.toFixed(0)}/분</p>
@@ -101,7 +103,7 @@ const SFOC0 = runScenario('custom', ctx({ fuelScale: 1 })).summary.sfoc;
 function liveFuel() {
   const k = +$('fuel').value; $('fuel-out').textContent = k + '%';
   const r = runScenario('custom', ctx({ fuelScale: k / 100 }));
-  $('fuel-res').textContent = k === 100 ? '원본 그대로예요 — 통과' : `${r.outcome === 'held' ? '보류돼요' : '통과돼요'} — 연료소비율 ${r.summary.sfoc.toFixed(1)} g/kWh(원본 ${SFOC0.toFixed(1)} 대비 ${k > 100 ? '+' : '−'}${Math.abs(k - 100)}%)`;
+  $('fuel-res').textContent = k === 100 ? '원본 그대로예요 — 통과돼요, 배당에 들어가요' : `${r.outcome === 'held' ? '보류돼요 — 이번 배당에서 빠져요' : '통과돼요 — 배당에 들어가요'}(연료소비율 ${r.summary.sfoc.toFixed(1)} g/kWh, 원본 ${SFOC0.toFixed(1)} 대비 ${k > 100 ? '+' : '−'}${Math.abs(k - 100)}%)`;
   $('fuel-res').className = 'live ' + (r.outcome === 'held' ? 'hold' : 'ok');
   try { sessionStorage.setItem('gr-fuel', k); } catch {}
 }
@@ -137,7 +139,7 @@ const u20 = demo.injection.fuel_under20;
 $('fp').textContent = `${u20.rate_pct}%`;
 $('fp-line').textContent = `연료를 20% 적게 보고한 구간 ${u20.n}개 중 ${u20.detected}개를 잡았어요. 정상 구간은 ${cl.n}개 중 ${cl.held}개(${cl.false_positive_pct}%)만 잘못 보류했어요.`;
 $('rates').innerHTML = Object.entries(demo.injection).filter(([k]) => k !== 'fuel_under20').map(([k, v]) => k === 'fuel_power_under20' ? `<li class="aux"><span>${v.label}</span><b>${v.rate_pct}%</b></li>` : `<li><span>${v.label}</span><b>${v.rate_pct}%</b></li>`).join('');
-$('rates-note').textContent = `연료·출력 동시 조작은 보조 경고까지 ${demo.injection.fuel_power_under20.hold_or_warning_pct}%, 나머지는 검증기관 월 점검이 맡아요.`;
+$('rates-note').textContent = `연료 20%·10% 과소가 같은 값인 건 둘 다 기준 폭 밖이라 놓친 구간이 같아서예요. 연료·출력 동시 조작은 보조 경고까지 ${demo.injection.fuel_power_under20.hold_or_warning_pct}%, 나머지는 검증기관 월 점검이 맡아요.`;
 $('test-why').textContent = `공개 어선 1척의 한 달 계측(10초, ${demo.source.rows.toLocaleString('ko-KR')}행, sha256 ${demo.source.sha256.slice(0, 12)}…)을 1시간 구간으로 묶어 앞 40%로 기준선을 만들고, 뒤 60% 중 기관 가동 구간에서 판정했어요. 이상치는 원본에서 통과한 구간마다 한 유형씩 넣었어요(구간 ${demo.injection.fuel_under20.n}개). 연료와 출력을 함께 조작하면 연료↔출력 비교로는 덜 잡혀서, 속도·회전수 보조 경고와 검증기관 월 표본 점검이 그 몫을 맡아요. 연료 20%·10% 과소가 같은 값인 이유: 둘 다 보류 기준 폭(±5% 이상) 밖이고, 놓친 구간은 출력이 낮아 기준 폭이 넓은 같은 구간이에요. 출처 ${demo.source.url} (${demo.source.license}, 열람 ${demo.source.accessed}).`;
 
 // 데브넷 영수증

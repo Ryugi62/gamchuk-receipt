@@ -81,6 +81,6 @@ export function runScenario(kind, ctx) {
   const saleKrw = Math.round((corrected / 1e6) * DEMO_PRICE);
   step('sale', '판매 기록', true, `등록부 일련번호 1회 기록 · ${saleKrw.toLocaleString('ko-KR')}원`);
   state = L.settle(state);
-  step('settle', '정산', true, '수탁 입금 확인 서명 — 이번 회차 배당에 넣었어요(한 번만)');
+  step('settle', '정산', true, '수탁 입금 확인 서명 — 다음 회차 배당에 넣었어요(한 번만)');
   return { ...res, outcome: 'settled', state, saleKrw, correctedG: corrected };
 }

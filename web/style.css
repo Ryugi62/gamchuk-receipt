@@ -12,7 +12,6 @@ h2 { margin:0 0 16px; font-size:22px; font-weight:700; }
 .sub { margin:0 0 24px; color:var(--sub); }
 .scenarios { display:grid; gap:12px; margin-bottom:24px; }
 .card { display:grid; grid-template-columns:40px 1fr; grid-template-rows:auto auto; gap:0 12px; text-align:left; width:100%; min-height:72px; padding:16px; border:1px solid var(--line); border-radius:16px; background:transparent; color:inherit; font:inherit; cursor:pointer; }
-.card:hover { border-color:var(--blue); }
 .card:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible { outline:3px solid var(--blue); outline-offset:2px; }
 .card[aria-pressed="true"] { border-color:var(--blue); background:#E8F3FF; }
 .card .num { grid-row:1 / span 2; width:40px; height:40px; border-radius:20px; background:var(--bg); display:flex; align-items:center; justify-content:center; font-weight:700; }
@@ -75,7 +74,6 @@ a { color:var(--blue-d); }
 }
 .card, .cta button { transition:transform .12s ease, background-color .2s ease, border-color .2s ease; }
 .card:active, .cta button:active { transform:scale(.98); }
-.cta button:hover { background:#1957C2; }
 .steps li { animation:rise .24s ease both; }
 .steps li:nth-child(2) { animation-delay:.06s; } .steps li:nth-child(3) { animation-delay:.12s; } .steps li:nth-child(4) { animation-delay:.18s; } .steps li:nth-child(5) { animation-delay:.24s; } .steps li:nth-child(6) { animation-delay:.3s; } .steps li:nth-child(7) { animation-delay:.36s; }
 @keyframes rise { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
@@ -83,5 +81,6 @@ a { color:var(--blue-d); }
 .live.ok { color:var(--green); } .live.hold { color:var(--amber); } .live.reject { color:var(--red); }
 .klabel { margin:0; font-size:14px; font-weight:600; color:var(--sub); }
 @media (max-width:719px) { .flow li, .rates li { flex-direction:column; gap:2px; } .flow li b, .rates li b { white-space:normal; } }
-summary:hover, .lnk:hover, .bar-a:hover { text-decoration:underline; }
-.chips { display:flex; gap:8px; margin-top:16px; flex-wrap:wrap; } .chip { min-height:44px; padding:0 14px; border-radius:22px; border:1px solid var(--line); background:transparent; color:var(--ink); font:inherit; font-size:15px; cursor:pointer; } .chip:hover { border-color:var(--blue); } .chip[aria-pressed="true"] { border-color:var(--blue); color:var(--blue-d); font-weight:700; }
+.chips { display:flex; gap:8px; margin:0 0 16px; flex-wrap:wrap; } .chip { min-height:44px; padding:0 14px; border-radius:22px; border:1px solid var(--line); background:transparent; color:var(--ink); font:inherit; font-size:15px; cursor:pointer; } .chip[aria-pressed="true"] { border-color:var(--blue); color:var(--blue-d); font-weight:700; }
+.field output { white-space:nowrap; flex-shrink:0; }
+@media (hover:hover) { .card:hover, .chip:hover { border-color:var(--blue); } .cta button:hover { background:#1957C2; } summary:hover, .lnk:hover, .bar-a:hover { text-decoration:underline; } }
