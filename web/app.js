@@ -54,6 +54,7 @@ function show(kind, r) {
   $('more').hidden = true;
   const extraSteps = keys && r.steps.length > shown.length;
   const rest = extraSteps ? r.steps.filter((s) => !keys.includes(s.key)) : [];
+  $('why-s').dataset.l = rest.length ? `앞 단계 ${rest.length}개·판정 근거 보기` : '판정 근거 보기';
   $('why-s').textContent = rest.length ? `앞 단계 ${rest.length}개·판정 근거 보기` : '판정 근거 보기';
   $('steps-all').innerHTML = rest.map(li).join('');
   const sm = r.summary;
@@ -104,7 +105,9 @@ const SFOC0 = runScenario('custom', ctx({ fuelScale: 1 })).summary.sfoc;
 function liveFuel() {
   const k = +$('fuel').value; $('fuel-out').textContent = k + '%';
   const r = runScenario('custom', ctx({ fuelScale: k / 100 }));
-  $('fuel-res').textContent = k === 100 ? '원본 그대로예요 — 통과돼요, 배당에 들어가요' : `${r.outcome === 'held' ? '보류돼요 — 이번 배당에서 빠져요' : '통과돼요 — 배당에 들어가요'}(연료소비율 ${r.summary.sfoc.toFixed(1)} g/kWh, 이 구간 원래 값 ${SFOC0.toFixed(1)} 대비 ${k > 100 ? '+' : '−'}${Math.abs(k - 100)}%)`;
+  const t = r.reductionG / 1e6;
+  const head = r.outcome === 'held' ? '보류돼요 — 이번 배당에서 빠져요' : (t <= 0 ? '통과지만 배당할 몫이 없어요 — 감축량이 0 이하예요' : (k === 100 ? '원본 그대로예요 — 통과, 배당에 들어가요' : '통과돼요 — 배당에 들어가요'));
+  $('fuel-res').innerHTML = `${head}<span class="sub2">감축량 ${t.toFixed(3)}톤 CO₂ · 연료소비율 ${r.summary.sfoc.toFixed(1)} g/kWh(이 구간 원래 값 ${SFOC0.toFixed(1)})</span>`;
   $('fuel-res').className = 'live ' + (r.outcome === 'held' ? 'hold' : 'ok');
   try { sessionStorage.setItem('gr-fuel', k); } catch {}
   if (typeof liveDay === 'function') liveDay();
@@ -114,7 +117,7 @@ function liveDay() {
   const f = +$('fuel').value;
   if (runScenario('custom', ctx({ fuelScale: f / 100 })).outcome !== 'held') { $('day-res').textContent = `연료 ${f}%는 통과라 보류된 게 없어서 풀 것이 없어요 — 연료를 낮춰 보세요`; $('day-res').className = 'live'; return; }
   const r = runScenario('release', ctx({ releaseDay: d }));
-  $('day-res').textContent = r.outcome === 'settled' ? `${d}일째 서명 — 풀려서 ${won(r.saleKrw)} 정산돼요(30일까지 가능)` : `${d}일째 서명 — 30일이 지나 못 풀어요(이의 신청 14일이 지나면 제외)`;
+  $('day-res').innerHTML = r.outcome === 'settled' ? `${d}일째 서명 — 풀려서 ${won(r.saleKrw)} 정산돼요<span class="sub2">얼마나 줄여 보내도 교정 뒤 실제 값만 정산돼요</span>` : `${d}일째 서명 — 30일이 지나 못 풀어요<span class="sub2">이의 신청 14일이 지나면 제외돼요</span>`;
   $('day-res').className = 'live ' + (r.outcome === 'settled' ? 'ok' : 'reject');
   try { sessionStorage.setItem('gr-day', d); } catch {}
 }
@@ -165,3 +168,5 @@ addEventListener('popstate', (e) => { const k = e.state?.s || location.hash.slic
 
 
 $('why').addEventListener('toggle', () => { if ($('why').open) $('why').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+
+$('why').addEventListener('toggle', () => { const t = $('why-s').textContent; $('why-s').textContent = $('why').open ? '접기' : (t === '접기' ? ($('why-s').dataset.l || '판정 근거 보기') : t); });
