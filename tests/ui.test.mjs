@@ -104,3 +104,19 @@ test('연료를 많게 보고해 감축량이 0 이하면 「배당할 몫이 �
 test('30일 눈금은 손잡이 폭을 뺀 위치', () => { assert.match(css(), /calc\(14px \+ \(100% - 28px\) \* 0\.7436\)/); });
 test('서명일 줄은 실제 값만 정산되는 이유를 말한다', () => { assert.match(app(), /실제 값만 정산/); });
 test('슬라이더 결과는 판정 줄과 회색 보조 줄로 나뉜다', () => { assert.match(app(), /class="sub2"/); });
+
+// 12차 검수 공통 지적(r1·r2·r3) + 모의 r4(준비금 공제)
+const html13 = () => readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+test('감축량 0 이하는 초록(ok)이 아니라 중립색(mid)', () => { assert.match(app(), /t <= 0 \? 'mid'/); });
+test('음수 감축량은 날것 대신 「회차 합계에서 빼요」로 설명', () => { assert.match(app(), /회차 합계에서 빼요/); });
+test('통과 문장은 「통과했지만 감축량이 0 이하라」', () => { assert.match(app(), /통과했지만 감축량이 0 이하라 배당할 몫이 없어요/); });
+test('보류가 없으면 서명일 줄은 경계값과 되돌리기 버튼을 준다', () => { assert.match(app(), /보류된 구간이 없어요/); assert.match(app(), /id="fuel-back"/); assert.match(app(), /% 아래로 낮추면 보류돼요/); });
+test('「얼마나 줄여 보내도」 대신 「보내든」', () => { assert.doesNotMatch(app(), /보내도 교정/); assert.match(app(), /보내든 교정 뒤/); });
+test('첫 화면 회색 대기 상자 없음 — 결과 칸은 카드를 누르기 전 숨김', () => { assert.doesNotMatch(html13(), /카드를 누르면 결과가 나와요/); assert.match(html13(), /id="result"[^>]*hidden/); assert.doesNotMatch(app(), /카드를 누르면 결과가 나와요/); });
+test('쓰지 않는 #ctx 마크업 없음', () => { assert.doesNotMatch(html13(), /id="ctx"/); assert.doesNotMatch(app(), /'ctx'\)/); });
+test('하단 버튼 흐름이 실데이터 탐지율 칸을 지난다', () => { assert.match(app(), /실데이터로 잰 탐지율 보기/); assert.match(html13(), /id="test"/); });
+test('3번 뒤 슬라이더를 만지면 하단 버튼이 다음 칸으로 넘어간다', () => { assert.match(app(), /function onTry/); });
+test('장부 라벨은 공제 10%(비용 5%·준비금 5%)', () => { assert.match(html13(), /공제 10%/); assert.doesNotMatch(html13(), /비용 10% 차감/); assert.match(app(), /정산 준비금 5%/); });
+test('30일 눈금 막대는 글자 I처럼 보이지 않게 점으로', () => { assert.match(css(), /\.t30::before[^}]*border-radius:50%/); });
+test('실데이터 칸으로 내려가도 제목이 상단바에 안 가린다', () => { assert.match(css(), /#test \{ scroll-margin-top:64px; \}/); });
+test('데브넷 대기 칸에 CI 시험 기록 링크', () => { assert.match(app(), /github\.com\/Ryugi62\/gamchuk-receipt\/actions/); });

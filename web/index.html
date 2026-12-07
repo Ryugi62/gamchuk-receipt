@@ -37,11 +37,10 @@
   </section>
   </div>
 
-  <section class="result" id="result" aria-live="polite">
-    <p class="ctx" id="ctx" hidden style="display:none"><span id="ctx-t"></span><span class="badge" id="ctx-b" hidden></span></p>
+  <section class="result" id="result" aria-live="polite" hidden>
     <div class="chips" id="chips" hidden role="group" aria-label="다른 시나리오"><button class="chip" data-s="unsigned">1번 보기</button><button class="chip" data-s="under20">2번 보기</button><button class="chip" data-s="release">3번 보기</button></div>
     <img class="emo" id="emo" src="vendor/emoji/receipt.png" alt="" width="32" height="32">
-    <p class="big idle" id="verdict">카드를 누르면 결과가 나와요</p>
+    <p class="big" id="verdict"></p>
     <p class="klabel" id="klabel" hidden></p>
     <p class="keynum" id="keynum" hidden></p>
     <p class="line" id="verdict-line">어선 1척의 실제 1시간 계측(10초마다 360번)으로 판정해요.</p>
@@ -64,14 +63,14 @@
 
   <section class="panel" aria-labelledby="ledger-h">
     <h2 id="ledger-h">예시 회차 장부</h2>
-    <p class="klabel">이번 회차 배당 총액(비용 10% 차감)</p>
+    <p class="klabel">이번 회차 배당 총액(공제 10%: 비용 5%·준비금 5%)</p>
     <p class="big2" id="div-t">-</p>
     <p class="line">1,000톤 CO₂ 회차 예시 — 배당 재원은 판매대금이에요</p>
     <ul class="flow" id="flow"></ul>
     <details><summary>계산식 보기</summary><p id="ledger-why"></p></details>
   </section>
 
-  <section class="panel" aria-labelledby="test-h">
+  <section class="panel" id="test" aria-labelledby="test-h">
     <h2 id="test-h">공개 실데이터로 잰 결과</h2>
     <p class="klabel">연료 20% 과소 보고를 잡은 비율</p>
     <p class="big2" id="fp">-</p>

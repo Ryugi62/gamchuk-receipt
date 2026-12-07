@@ -38,7 +38,6 @@ function show(kind, r) {
     settled: r.saleKrw != null ? won(r.saleKrw) : '',
     expired: `${t3(r.reductionG || 0)}톤 CO₂`,
   };
-  $('ctx').hidden = false; $('ctx').className = 'ctx ' + BCLS[r.outcome]; $('ctx-t').textContent = NAME[kind]; $('ctx-b').textContent = big;
   $('emo').src = `vendor/emoji/${{ rejected: 'reject', held: 'hold', passed: 'ok', settled: 'settled', expired: 'expired' }[r.outcome]}.png`;
   $('keynum').hidden = false; $('keynum').textContent = KEY[r.outcome];
   $('klabel').hidden = false; $('klabel').textContent = { rejected: '장부에 들어간 구간', held: '보류된 감축량', passed: '통과한 감축량', settled: '이 구간 정산액', expired: '제외 대기 감축량' }[r.outcome];
@@ -66,8 +65,8 @@ function show(kind, r) {
     <p>계측기 서명 공개키 ${hex(gateway.publicKey)}… · 검증기관 공개키 ${hex(verifier.publicKey)}…</p>`
     : `<p>계측기 공개키 ${hex(gateway.publicKey)}…로 서명한 바이트와 올라온 값의 바이트가 다르면 거부해요(ed25519).</p>`;
   document.querySelectorAll('.card, .chip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.s === kind)));
-  $('chips').hidden = false;
-  current = kind; tried = false;
+  $('chips').hidden = false; $('result').hidden = false;
+  current = kind; tried = 0;
   $('next').textContent = CTA[order.indexOf(kind) + 1];
   try { sessionStorage.setItem('gr-last', kind); } catch {}
 }
@@ -82,9 +81,8 @@ function reset({ push = true } = {}) {
   current = null;
   if (push) try { history.replaceState(null, '', location.pathname + location.search); } catch {}
   ['more', 'why'].forEach((id) => { $(id).open = false; });
-  $('chips').hidden = true; $('ctx').hidden = true; $('keynum').hidden = true; $('klabel').hidden = true; $('why').hidden = true; $('more').hidden = true; $('steps').innerHTML = ''; $('verdict').hidden = false;
+  $('chips').hidden = true; $('result').hidden = true; $('keynum').hidden = true; $('klabel').hidden = true; $('why').hidden = true; $('more').hidden = true; $('steps').innerHTML = ''; $('verdict').hidden = false;
   $('emo').src = 'vendor/emoji/receipt.png';
-  $('verdict').textContent = '카드를 누르면 결과가 나와요'; $('verdict').className = 'big idle';
   $('verdict-line').textContent = '어선 1척의 실제 1시간 계측(10초마다 360번)으로 판정해요.';
   document.querySelectorAll('.card, .chip').forEach((b) => b.setAttribute('aria-pressed', 'false'));
   $('next').textContent = CTA[0];
@@ -92,11 +90,13 @@ function reset({ push = true } = {}) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 document.querySelectorAll('.card, .chip').forEach((b) => b.addEventListener('click', () => run(b.dataset.s)));
-let tried = false;
+let tried = 0; // 3번 뒤: 0 아직 · 1 직접 넣어 보기 칸 · 2 실데이터 칸
+function onTry(push) { if (current !== 'release' || tried > 0) return; tried = 1; if (push) try { history.pushState({ s: current }, '', '#try'); } catch {} $('next').textContent = '실데이터로 잰 탐지율 보기'; }
 $('next').addEventListener('click', () => {
   const i = order.indexOf(current);
-  if (i === 2 && !tried) { tried = true; try { history.pushState({ s: current }, '', '#try'); } catch {} $('try').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('next').textContent = '1번부터 다시 보기'; return; }
-  if (i === 2) { tried = false; reset(); return; }
+  if (i === 2 && tried === 0) { onTry(true); $('try').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  if (i === 2 && tried === 1) { tried = 2; try { history.pushState({ s: current }, '', '#test'); } catch {} $('test').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('next').textContent = '1번부터 다시 보기'; return; }
+  if (i === 2) { tried = 0; reset(); return; }
   run(order[i + 1]);
 });
 
@@ -106,23 +106,29 @@ function liveFuel() {
   const k = +$('fuel').value; $('fuel-out').textContent = k + '%';
   const r = runScenario('custom', ctx({ fuelScale: k / 100 }));
   const t = r.reductionG / 1e6;
-  const head = r.outcome === 'held' ? '보류돼요 — 이번 배당에서 빠져요' : (t <= 0 ? '통과지만 배당할 몫이 없어요 — 감축량이 0 이하예요' : (k === 100 ? '원본 그대로예요 — 통과, 배당에 들어가요' : '통과돼요 — 배당에 들어가요'));
-  $('fuel-res').innerHTML = `${head}<span class="sub2">감축량 ${t.toFixed(3)}톤 CO₂ · 연료소비율 ${r.summary.sfoc.toFixed(1)} g/kWh(이 구간 원래 값 ${SFOC0.toFixed(1)})</span>`;
-  $('fuel-res').className = 'live ' + (r.outcome === 'held' ? 'hold' : 'ok');
+  const held = r.outcome === 'held';
+  const head = held ? '보류돼요. 이번 배당에서 빠져요' : (t <= 0 ? '통과했지만 감축량이 0 이하라 배당할 몫이 없어요' : (k === 100 ? '원본 그대로예요. 통과해서 배당에 들어가요' : '통과돼요. 배당에 들어가요'));
+  const tTxt = t <= 0 ? `감축량 0 이하(${t.toFixed(3)}톤 CO₂는 회차 합계에서 빼요)` : `감축량 ${t.toFixed(3)}톤 CO₂`;
+  $('fuel-res').innerHTML = `${head}<span class="sub2">${tTxt} · 연료소비율 ${r.summary.sfoc.toFixed(1)} g/kWh(이 구간 원래 값 ${SFOC0.toFixed(1)})</span>`;
+  $('fuel-res').className = 'live ' + (held ? 'hold' : (t <= 0 ? 'mid' : 'ok'));
   try { sessionStorage.setItem('gr-fuel', k); } catch {}
   if (typeof liveDay === 'function') liveDay();
 }
 function liveDay() {
   const d = +$('day').value; $('day-out').textContent = d + '일';
   const f = +$('fuel').value;
-  if (runScenario('custom', ctx({ fuelScale: f / 100 })).outcome !== 'held') { $('day-res').textContent = `연료 ${f}%는 통과라 보류된 게 없어서 풀 것이 없어요 — 연료를 낮춰 보세요`; $('day-res').className = 'live'; return; }
+  if (runScenario('custom', ctx({ fuelScale: f / 100 })).outcome !== 'held') { $('day-res').innerHTML = `보류된 구간이 없어요<span class="sub2">연료 ${f}%는 통과라 풀 것이 없어요. 연료를 ${holdEdge() + 1}% 아래로 낮추면 보류돼요</span><button class="back" id="fuel-back" type="button">연료 80%로 되돌리기</button>`; $('day-res').className = 'live mid'; return; }
   const r = runScenario('release', ctx({ releaseDay: d }));
-  $('day-res').innerHTML = r.outcome === 'settled' ? `${d}일째 서명 — 풀려서 ${won(r.saleKrw)} 정산돼요<span class="sub2">얼마나 줄여 보내도 교정 뒤 실제 값만 정산돼요</span>` : `${d}일째 서명 — 30일이 지나 못 풀어요<span class="sub2">이의 신청 14일이 지나면 제외돼요</span>`;
+  $('day-res').innerHTML = r.outcome === 'settled' ? `${d}일째 서명으로 풀려서 ${won(r.saleKrw)} 정산돼요<span class="sub2">얼마나 줄여 보내든 교정 뒤 실제 값만 정산돼요</span>` : `${d}일째 서명은 30일이 지나서 못 풀어요<span class="sub2">이의 신청 14일이 지나면 제외돼요</span>`;
   $('day-res').className = 'live ' + (r.outcome === 'settled' ? 'ok' : 'reject');
   try { sessionStorage.setItem('gr-day', d); } catch {}
 }
 $('fuel').addEventListener('input', liveFuel);
 $('day').addEventListener('input', liveDay);
+['fuel', 'day'].forEach((id) => $(id).addEventListener('input', () => onTry(false)));
+$('day-res').addEventListener('click', (e) => { if (e.target.id === 'fuel-back') { $('fuel').value = 80; liveFuel(); } });
+let edge = null; // 100%에서 내려가며 처음 보류되는 연료 배율
+function holdEdge() { if (edge === null) { edge = 50; for (let k = 99; k >= 50; k--) if (runScenario('custom', ctx({ fuelScale: k / 100 })).outcome === 'held') { edge = k; break; } } return edge; }
 try { const f = sessionStorage.getItem('gr-fuel'), d = sessionStorage.getItem('gr-day'); if (f) $('fuel').value = f; if (d) $('day').value = d; } catch {}
 liveFuel(); liveDay();
 { const h = location.hash.slice(1); if (order.includes(h)) { try { history.replaceState({ s: h }, '', location.href); } catch {} run(h, { push: false }); } else { try { const last = sessionStorage.getItem('gr-last'); if (order.includes(last)) run(last, { scroll: false }); } catch {} } }
@@ -138,7 +144,7 @@ $('flow').innerHTML = [
   ['회차 감축량', `${rd.totalT.toLocaleString('ko-KR')}톤 CO₂`], ['통과 — 이번 회차 정산', `920톤 CO₂ · ${won(rd.settledKrwT)}`],
   ['보류', '80톤 CO₂'], ['30일 안에 해제 — 다음 회차 정산', `50톤 CO₂ · ${won(rd.settledKrwNext)}`], ['30일 안에 못 풀면 — 이의 신청 14일 뒤 제외', `${rd.excludedT}톤 CO₂`],
 ].map(([a, b]) => `<li><span>${a}</span><b>${b}</b></li>`).join('');
-$('ledger-why').textContent = `배당 = (정산 완료된 판매대금 − 비용 10%) × 지분율. 920 t × 2만 원 = ${won(rd.settledKrwT)} → 비용 차감 ${won(rd.dividendT)}. 보류분은 감축량이 아니라 해제 뒤 실제로 팔린 다음 회차의 단가(가정 톤당 2만 1천 원)로 정산해요. 위 데모 구간(1시간·864원)은 이 장부의 한 줄이에요. 숫자는 domain/dividend.js가 계산해요.`;
+$('ledger-why').textContent = `배당 = 정산 완료된 판매대금 × (1 − 공제 10%) × 지분율. 공제 10%는 운영·검증 비용 5%와 정산 준비금 5%예요. 920 t × 2만 원 = ${won(rd.settledKrwT)} → 공제 뒤 ${won(rd.dividendT)}. 보류분은 감축량이 아니라 해제 뒤 실제로 팔린 다음 회차의 단가(가정 톤당 2만 1천 원)로 정산해요. 위 데모 구간(1시간·864원)은 이 장부의 한 줄이에요. 숫자는 domain/dividend.js가 계산해요.`;
 
 // 실데이터 시험(experiments/injection.mjs 산출)
 const cl = demo.clean;
@@ -160,11 +166,11 @@ try {
 } catch {
   $('chain-h').textContent = '솔라나 데브넷 배포';
   $('chain-line').textContent = '솔라나 시험망(데브넷)에 올리는 중이에요. 프로그램은 이미 만들어 시험을 통과했고, 올라가면 이 칸에 거래 링크가 생겨요.';
-  $('txs').innerHTML = [['솔라나 프로그램', '명령 5개(앵커·상태 확정·보류 해제·판매·정산) + 설정 1개'], ['시험', '규칙 단위 10개 + 로컬 검증기 통합 11개 통과(GitHub Actions)']].map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('');
+  $('txs').innerHTML = [['솔라나 프로그램', '명령 5개(앵커·상태 확정·보류 해제·판매·정산) + 설정 1개'], ['시험', '규칙 단위 10개 + 로컬 검증기 통합 11개 통과 · <a href="https://github.com/Ryugi62/gamchuk-receipt/actions" target="_blank" rel="noopener">시험 기록 보기</a>']].map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('');
 }
 
 try { history.scrollRestoration = 'manual'; } catch {}
-addEventListener('popstate', (e) => { const k = e.state?.s || location.hash.slice(1); if (order.includes(k)) { run(k, { push: false }); tried = false; $('next').textContent = CTA[order.indexOf(k) + 1]; } else reset({ push: false }); });
+addEventListener('popstate', (e) => { const k = e.state?.s || location.hash.slice(1); if (order.includes(k)) { run(k, { push: false }); tried = 0; $('next').textContent = CTA[order.indexOf(k) + 1]; } else reset({ push: false }); });
 
 
 $('why').addEventListener('toggle', () => { if ($('why').open) $('why').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
