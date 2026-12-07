@@ -27,7 +27,7 @@ h2 { margin:0 0 16px; font-size:22px; font-weight:700; }
 .big { margin:0; font-size:22px; font-weight:800; line-height:1.4; }
 .big.idle { font-size:20px; font-weight:700; color:var(--ink); }
 .big.reject { color:var(--red); } .big.hold { color:var(--amber); } .big.ok { color:var(--green); }
-.big2 { margin:0; font-size:32px; font-weight:800; color:var(--blue-d); }
+.big2 { margin:0; font-size:32px; font-weight:800; }
 .line { margin:4px 0 16px; color:var(--sub); }
 .steps { list-style:none; padding:0; margin:0 0 8px; display:grid; gap:8px; }
 .steps li { padding:12px 0; border-top:1px solid var(--line); }
@@ -82,3 +82,5 @@ a { color:var(--blue-d); }
 @media (prefers-reduced-motion: reduce) { .card, .cta button, .steps li { transition:none; animation:none; } }
 .live.ok { color:var(--green); } .live.hold { color:var(--amber); } .live.reject { color:var(--red); }
 .klabel { margin:0; font-size:14px; font-weight:600; color:var(--sub); }
+@media (max-width:719px) { .flow li, .rates li, .txs li { padding-right:60px; } }
+summary:hover, .lnk:hover, .bar-a:hover { text-decoration:underline; }

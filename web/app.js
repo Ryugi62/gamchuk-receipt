@@ -29,8 +29,9 @@ const t3 = (g) => (g / 1e6).toFixed(3);
 
 function show(kind, r) {
   const [big, cls, line] = TEXT[r.outcome];
+  ['more', 'why'].forEach((id) => { $(id).open = false; });
   const KEY = {
-    rejected: '장부 기록 0건',
+    rejected: '0건',
     held: `${t3(r.reductionG)}톤 CO₂`,
     passed: `${t3(r.reductionG)}톤 CO₂`,
     settled: r.saleKrw != null ? won(r.saleKrw) : '',
@@ -41,9 +42,9 @@ function show(kind, r) {
   $('keynum').hidden = false; $('keynum').textContent = KEY[r.outcome];
   $('klabel').hidden = false; $('klabel').textContent = { rejected: '장부에 들어간 구간', held: '보류된 감축량', passed: '통과한 감축량', settled: '이 구간 정산액', expired: '제외 대기 감축량' }[r.outcome];
   $('verdict').hidden = true;
-  let extra = '';
-  if (r.outcome === 'settled') extra = ` 교정 성적서로 유량계 오차가 확인돼 실제 절감분(${t3(r.correctedG)}톤)만 정산했어요(보고값 ${t3(r.reductionG)}톤 → ${won(Math.round(t3(r.reductionG) * DEMO_PRICE))}였을 것).`;
-  $('verdict-line').textContent = line + extra;
+  let line2 = '';
+  if (r.outcome === 'settled') line2 = `교정 성적서로 확인한 실제 절감분 ${t3(r.correctedG)}톤만 정산했어요.`;
+  $('verdict-line').textContent = line2 || line;
   const SIMPLE = { close: (s) => (s.wait ? '연료소비율이 같은 출력대 기준보다 20% 낮아요' : s.detail) };
   const li = (s) => { const k = s.ok ? 'yes' : (s.wait ? 'wait' : 'no'); const d = SIMPLE[s.key] ? SIMPLE[s.key](s) : s.detail; return `<li class="${k}"><b><span class="badge">${BADGE[k]}</span>${s.label}</b><span>${d || ''}</span></li>`; };
   const keys = KEYSTEP[kind];
@@ -57,6 +58,7 @@ function show(kind, r) {
   $('why-body').innerHTML = sm ? `<p>구간 시작 ${new Date(win.start * 1000).toISOString().slice(0, 16).replace('T', ' ')} UTC · 표본 ${sm.n}개 · 연료 ${sm.fuel_lph.toFixed(0)} l/h · 엔진 축출력 ${sm.power_kw.toFixed(0)} kW · 속도 ${sm.speed_kn.toFixed(1)} kn · 회전수 ${sm.rpm.toFixed(0)}/분</p>
     <p>연료소비율 = 연료(kg/h) ÷ 축출력 × 1000 = <b>${sm.sfoc.toFixed(1)} g/kWh</b>. 출력이 가장 가까운 학습 구간 15개와 비교해요.</p>
     <p>${r.check.reasons.length ? '보류 사유: ' + r.check.reasons.map((x) => x.detail).join(' · ') : '보류 사유 없음'}${r.check.warnings?.length ? ' · 보조 경고: ' + r.check.warnings.map((x) => x.detail).join(' · ') : ''}</p>
+    ${r.outcome === 'settled' ? `<p>보고값 그대로였다면 ${t3(r.reductionG)}톤 → ${won(Math.round(t3(r.reductionG) * DEMO_PRICE))}. 교정 성적서(유량계 −20%)로 바로잡아 ${t3(r.correctedG)}톤 → ${won(r.saleKrw)}만 정산했어요.</p>` : ''}
     <p>게이트웨이 공개키 ${hex(gateway.publicKey)}… · 검증기관 공개키 ${hex(verifier.publicKey)}…</p>`
     : `<p>게이트웨이 공개키 ${hex(gateway.publicKey)}…로 서명한 바이트와 올라온 값의 바이트가 다르면 거부해요(ed25519).</p>`;
   document.querySelectorAll('.card').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.s === kind)));
@@ -71,8 +73,10 @@ function run(kind, { scroll = true, push = true } = {}) {
   show(kind, runScenario(kind, ctx({ releaseDay: 10 })));
   if (scroll) $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-function reset() {
+function reset({ push = true } = {}) {
   current = null;
+  if (push) try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+  ['more', 'why'].forEach((id) => { $(id).open = false; });
   $('ctx').hidden = true; $('keynum').hidden = true; $('klabel').hidden = true; $('why').hidden = true; $('more').hidden = true; $('steps').innerHTML = ''; $('verdict').hidden = false;
   $('emo').src = 'vendor/emoji/receipt.png';
   $('verdict').textContent = '위 카드를 누르면 여기에 결과가 나와요'; $('verdict').className = 'big idle';
@@ -110,7 +114,7 @@ $('fuel').addEventListener('input', liveFuel);
 $('day').addEventListener('input', liveDay);
 try { const f = sessionStorage.getItem('gr-fuel'), d = sessionStorage.getItem('gr-day'); if (f) $('fuel').value = f; if (d) $('day').value = d; } catch {}
 liveFuel(); liveDay();
-try { const last = sessionStorage.getItem('gr-last'); if (order.includes(last)) run(last, { scroll: false }); } catch {}
+{ const h = location.hash.slice(1); if (order.includes(h)) { try { history.replaceState({ s: h }, '', location.href); } catch {} run(h, { push: false }); } else { try { const last = sessionStorage.getItem('gr-last'); if (order.includes(last)) run(last, { scroll: false }); } catch {} } }
 
 // 맨 위로 — 한 화면 반 넘게 내리면
 addEventListener('scroll', () => { $('totop').hidden = scrollY < innerHeight * 1.5; }, { passive: true });
@@ -128,11 +132,11 @@ $('ledger-why').textContent = `배당 = (정산 완료된 판매대금 − 비�
 // 실데이터 시험(experiments/injection.mjs 산출)
 const cl = demo.clean;
 const u20 = demo.injection.fuel_under20;
-$('fp').textContent = `${u20.rate_pct}%를 잡았어요`;
+$('fp').textContent = `${u20.rate_pct}%`;
 $('fp-line').textContent = `연료를 20% 적게 보고한 구간 ${u20.n}개 중 ${u20.detected}개를 잡았어요. 정상 구간은 ${cl.n}개 중 ${cl.held}개(${cl.false_positive_pct}%)만 잘못 보류했어요.`;
 $('rates').innerHTML = Object.entries(demo.injection).map(([k, v]) => k === 'fuel_power_under20' ? `<li class="aux"><span>${v.label}</span><b>${v.rate_pct}%</b></li>` : `<li><span>${v.label}</span><b>${v.rate_pct}%</b></li>`).join('');
-$('rates-note').textContent = `연료·출력 동시 조작은 보조 경고까지 치면 ${demo.injection.fuel_power_under20.hold_or_warning_pct}% — 남는 몫은 검증기관 월 점검이 맡아요. ` + '연료 20%·10% 과소가 같은 값인 이유: 둘 다 보류 기준 폭(±5% 이상) 밖이고, 놓친 구간은 출력이 낮아 기준 폭이 넓은 같은 구간이에요.';
-$('test-why').textContent = `공개 어선 1척의 한 달 계측(10초, ${demo.source.rows.toLocaleString('ko-KR')}행, sha256 ${demo.source.sha256.slice(0, 12)}…)을 1시간 구간으로 묶어 앞 40%로 기준선을 만들고, 뒤 60% 중 기관 가동 구간에서 판정했어요. 이상치는 원본에서 통과한 구간마다 한 유형씩 넣었어요(구간 ${demo.injection.fuel_under20.n}개). 연료와 출력을 함께 조작하면 연료↔출력 비교로는 덜 잡혀서, 속도·회전수 보조 경고와 검증기관 월 표본 점검이 그 몫을 맡아요. 출처 ${demo.source.url} (${demo.source.license}, 열람 ${demo.source.accessed}).`;
+$('rates-note').textContent = `연료·출력 동시 조작은 보조 경고까지 ${demo.injection.fuel_power_under20.hold_or_warning_pct}%, 나머지는 검증기관 월 점검이 맡아요.`;
+$('test-why').textContent = `공개 어선 1척의 한 달 계측(10초, ${demo.source.rows.toLocaleString('ko-KR')}행, sha256 ${demo.source.sha256.slice(0, 12)}…)을 1시간 구간으로 묶어 앞 40%로 기준선을 만들고, 뒤 60% 중 기관 가동 구간에서 판정했어요. 이상치는 원본에서 통과한 구간마다 한 유형씩 넣었어요(구간 ${demo.injection.fuel_under20.n}개). 연료와 출력을 함께 조작하면 연료↔출력 비교로는 덜 잡혀서, 속도·회전수 보조 경고와 검증기관 월 표본 점검이 그 몫을 맡아요. 연료 20%·10% 과소가 같은 값인 이유: 둘 다 보류 기준 폭(±5% 이상) 밖이고, 놓친 구간은 출력이 낮아 기준 폭이 넓은 같은 구간이에요. 출처 ${demo.source.url} (${demo.source.license}, 열람 ${demo.source.accessed}).`;
 
 // 데브넷 영수증
 try {
@@ -146,4 +150,5 @@ try {
   $('txs').innerHTML = [['Anchor 프로그램', '명령 5개(앵커·상태 확정·보류 해제·판매·정산) + 설정 1개'], ['시험', '규칙 단위 10개 + 로컬 검증기 통합 11개 통과(GitHub Actions)']].map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('');
 }
 
-addEventListener('popstate', (e) => { const k = e.state?.s; if (order.includes(k)) run(k, { scroll: false, push: false }); else reset(); });
+try { history.scrollRestoration = 'manual'; } catch {}
+addEventListener('popstate', (e) => { const k = e.state?.s || location.hash.slice(1); if (order.includes(k)) run(k, { push: false }); else reset({ push: false }); });

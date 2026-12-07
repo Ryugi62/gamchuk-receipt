@@ -10,3 +10,20 @@ test('큰 숫자 위에 이름표 자리가 있다', () => {
   const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
   assert.match(html, /id="klabel"[^>]*hidden/);
 });
+
+// 5차 검수 공통 지적(r1·r2·r3)
+const app = () => readFileSync(new URL('../web/app.js', import.meta.url), 'utf8');
+test('정산 결과 문장에 보고값 비교(비문 「원였을 것」)가 없다 — 비교는 근거 접힘으로', () => {
+  assert.doesNotMatch(app(), /였을 것/);
+});
+test('처음으로는 주소의 #해시를 지우고, 첫 진입은 #해시 시나리오를 연다', () => {
+  assert.match(app(), /replaceState\([^)]*location\.pathname/);
+  assert.match(app(), /location\.hash/);
+});
+test('시나리오가 바뀌면 펼친 칸을 닫는다', () => {
+  assert.match(app(), /\.open = false/);
+});
+test('단계 설명 단위는 「톤 CO₂」 하나', async () => {
+  const src = readFileSync(new URL('../application/scenarios.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /tCO₂e/);
+});

@@ -53,7 +53,7 @@ export function runScenario(kind, ctx) {
   const summary = summarize(samples);
   const reductionG = reductionOf(summary);
   let state = L.S.ANCHORED;
-  step('anchor', '구간 앵커', true, `감축량 ${(reductionG / 1e6).toFixed(3)} tCO₂e`);
+  step('anchor', '1시간 계측 기록', true, `감축량 ${(reductionG / 1e6).toFixed(3)}톤 CO₂`);
   const check = crossCheck(summary, ctx.base);
   state = L.close(state, check.verdict === 'hold', reductionG);
   const t0 = ctx.start + 3600;
@@ -76,7 +76,7 @@ export function runScenario(kind, ctx) {
   }
   // 검증기관이 교정 성적서로 유량계 오차를 확인 → 보정한 원본 값으로 감축량을 다시 계산해 판매(과소 보고로 부풀린 감축량은 팔지 않는다)
   const corrected = reductionOf(summarize(ctx.window));
-  step('correct', '교정 보정', true, `유량계 −20% 오차 확인 → 보정 감축량 ${(corrected / 1e6).toFixed(3)} tCO₂e (보고값 ${(reductionG / 1e6).toFixed(3)})`);
+  step('correct', '교정 보정', true, `유량계 −20% 오차 확인 → 보정 감축량 ${(corrected / 1e6).toFixed(3)}톤 CO₂(보고값 ${(reductionG / 1e6).toFixed(3)}톤)`);
   state = L.sell(state, corrected);
   const saleKrw = Math.round((corrected / 1e6) * DEMO_PRICE);
   step('sale', '판매 기록', true, `등록부 일련번호 1회 기록 · ${saleKrw.toLocaleString('ko-KR')}원`);
