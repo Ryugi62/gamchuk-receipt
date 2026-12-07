@@ -22,6 +22,7 @@ test('시나리오 ②: 서명은 정상인데 연료 20% 과소 → 보류', ()
   assert.equal(r.outcome, 'held');
   assert.equal(r.state, L.S.HELD);
   assert.ok(r.check.reasons.some((x) => x.code === 'fuel_power_mismatch'));
+  assert.equal(r.steps.find((x) => x.key === 'close').wait, true, '교차 검증 단계는 보류 표시');
 });
 
 test('시나리오 ③: 검증기관 서명(10일째) → 해제 → 판매 → 정산', () => {

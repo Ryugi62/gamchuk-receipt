@@ -27,7 +27,7 @@ function reductionOf(sum) {
  * 반환: { outcome, state, steps:[{key,label,ok,detail}], check?, summary?, reductionG?, saleKrw? }
  */
 export function runScenario(kind, ctx) {
-  const steps = []; const step = (key, label, ok, detail = '') => steps.push({ key, label, ok, detail });
+  const steps = []; const step = (key, label, ok, detail = '', wait = false) => steps.push({ key, label, ok, detail, wait });
   const facility = 1;
   let samples = ctx.window;
   if (kind === 'under20' || kind === 'release') samples = scale(samples, 0.8);
@@ -57,7 +57,7 @@ export function runScenario(kind, ctx) {
   const check = crossCheck(summary, ctx.base);
   state = L.close(state, check.verdict === 'hold', reductionG);
   const t0 = ctx.start + 3600;
-  step('close', check.verdict === 'hold' ? '보류' : '통과', check.verdict !== 'hold', check.reasons.map((r) => r.detail).join(' · '));
+  step('close', '교차 검증', check.verdict !== 'hold', check.verdict === 'hold' ? check.reasons.map((r) => r.detail).join(' · ') : '연료·출력이 같은 부하대 기준 안이에요', check.verdict === 'hold');
   const res = { summary, check, reductionG, steps };
   if (kind === 'clean' || kind === 'custom') return { ...res, outcome: state === L.S.HELD ? 'held' : 'passed', state };
   if (kind === 'under20') return { ...res, outcome: 'held', state };
