@@ -97,7 +97,7 @@ const STAGE_CTA = ['', '이 864원이 들어가는 회차 장부 보기', '실�
 // 3번 뒤 단계(#try·#ledger·#test)로 돌아오면 그 칸과 하단 버튼 문구를 함께 되살린다
 function restoreStage(h) { if (current !== 'release') show('release', runScenario('release', ctx({ releaseDay: 10 }))); tried = STAGE[h]; $('next').textContent = STAGE_CTA[tried]; $(h).scrollIntoView({ block: 'start' }); }
 let tried = 0; // 3번 뒤: 0 아직 · 1 직접 넣어 보기 칸 · 2 회차 장부 · 3 실데이터 칸
-function onTry(push) { if (current !== 'release' || tried > 0) return; tried = 1; if (push) try { history.pushState({ s: current }, '', '#try'); } catch {} $('next').textContent = STAGE_CTA[1]; }
+function onTry(push) { if (current !== 'release' || tried > 0) return; tried = 1; if (push) try { history.pushState({ s: current }, '', '#try'); } catch {} $('next').textContent = STAGE_CTA[1]; liveFuel(); }
 $('next').addEventListener('click', () => {
   const i = order.indexOf(current);
   if (i === 2 && tried === 0) { onTry(true); $('try').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
@@ -117,7 +117,7 @@ function liveFuel() {
   const head = held ? '보류돼요. 이번 배당에서 빠져요' : (t <= 0 ? '통과했지만 감축량이 0 이하라 배당할 몫이 없어요' : (k === 100 ? '원본 그대로예요. 통과해서 배당에 들어가요' : '통과돼요. 배당에 들어가요'));
   const tTxt = t <= 0 ? `이 구간 감축량이 ${t < 0 ? '−' : ''}${Math.abs(t).toFixed(3)}톤 CO₂라 회차 합계를 그만큼 줄여요` : `감축량 ${t.toFixed(3)}톤 CO₂`;
   $('fuel-res').hidden = false;
-  $('fuel-res').innerHTML = `${head}<span class="sub2">${tTxt} · 연료소비율 ${r.summary.sfoc.toFixed(1)} g/kWh(이 구간 원래 값 ${SFOC0.toFixed(1)})</span>${held ? '' : '<button class="back" id="fuel-back" type="button">연료 80%로 되돌리기</button>'}`;
+  $('fuel-res').innerHTML = `${head}<span class="sub2">${tTxt} · 연료소비율 ${r.summary.sfoc.toFixed(1)} g/kWh(그대로 보고하면 ${SFOC0.toFixed(1)})</span>${held ? '' : '<button class="back" id="fuel-back" type="button">연료 80%로 되돌리기</button>'}`;
   $('fuel-res').className = 'live ' + (held ? 'hold' : (t <= 0 ? 'mid' : 'ok'));
   try { sessionStorage.setItem('gr-fuel', k); } catch {}
   if (typeof liveDay === 'function') liveDay();
@@ -137,7 +137,7 @@ $('day').addEventListener('input', liveDay);
 function reveal(id) { const b = $(id).getBoundingClientRect().bottom, lim = innerHeight - 96; if (b > lim) window.scrollBy({ top: b - lim + 16, behavior: 'smooth' }); }
 $('fuel').addEventListener('change', () => reveal('fuel-res')); $('day').addEventListener('change', () => reveal('day-res'));
 ['fuel', 'day'].forEach((id) => $(id).addEventListener('input', () => onTry(false)));
-$('fuel-res').addEventListener('click', (e) => { if (e.target.id === 'fuel-back') { $('fuel').value = 80; liveFuel(); } });
+$('fuel-res').addEventListener('click', (e) => { if (e.target.id === 'fuel-back') { $('fuel').value = 80; liveFuel(); $('fuel').focus(); } });
 let edge = null; // 100%에서 내려가며 처음 보류되는 연료 배율
 function holdEdge() { if (edge === null) { edge = 50; for (let k = 99; k >= 50; k--) if (runScenario('custom', ctx({ fuelScale: k / 100 })).outcome === 'held') { edge = k; break; } } return edge; }
 try { const f = sessionStorage.getItem('gr-fuel'), d = sessionStorage.getItem('gr-day'); if (f) $('fuel').value = f; if (d) $('day').value = d; } catch {}
@@ -151,7 +151,7 @@ $('totop').addEventListener('click', () => { window.scrollTo(0, 0); $('totop').h
 // 회차 장부(원고 장 8 숫자 예)
 const rd = roundDividend({ passedT: 920, heldT: 80, releasedT: 50, priceT: DEMO_PRICE, priceNext: 21000, costRate: 0.1 });
 $('div-t').textContent = won(rd.dividendT);
-$('ledger-link').textContent = `3번에서 풀려 정산한 ${won(runScenario('release', ctx({ releaseDay: 10 })).saleKrw)}은 「30일 안에 해제·다음 회차 정산」 줄에 들어가는 1시간 구간 하나예요.`;
+{ const rr = runScenario('release', ctx({ releaseDay: 10 })); $('ledger-link').textContent = `3번에서 풀린 1시간 구간은 「30일 안에 해제·다음 회차 정산」 줄에 들어가요. 3번의 ${won(rr.saleKrw)}은 이번 단가(톤당 2만 원) 기준이고, 실제로는 다음 회차 단가로 정산돼요(톤당 2만 1천 원이면 ${won(Math.round(rr.correctedG / 1e6 * 21000))}).`; }
 $('flow').innerHTML = [
   ['회차 감축량', `${rd.totalT.toLocaleString('ko-KR')}톤 CO₂`], ['통과·이번 회차 정산', `920톤 CO₂ · ${won(rd.settledKrwT)}`],
   ['보류', '80톤 CO₂'], ['30일 안에 해제·다음 회차 정산', `50톤 CO₂ · ${won(rd.settledKrwNext)}`], ['30일 안에 못 풀면 이의 신청 14일 뒤 제외', `${rd.excludedT}톤 CO₂`],

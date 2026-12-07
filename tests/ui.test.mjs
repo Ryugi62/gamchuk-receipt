@@ -132,7 +132,13 @@ test('하단 버튼은 직접 넣어 보기 → 회차 장부 → 탐지율', ()
 test('데브넷 대기 문구는 「곧 올라가요」 + 배포 대기 배지', () => { assert.doesNotMatch(app(), /올리는 중이에요/); assert.match(app(), /곧 올라가요/); assert.match(html13(), /배포 대기/); });
 
 // 14차 검수 공통 지적(r1·r2)
-test('장부에 3번의 864원이 어느 줄인지 보인다(접힘 밖)', () => { assert.match(html13(), /id="ledger-link"/); assert.match(app(), /30일 안에 해제·다음 회차 정산」 줄에 들어가는 1시간 구간 하나/); });
+test('장부에 3번의 864원이 어느 줄인지 보인다(접힘 밖)', () => { assert.match(html13(), /id="ledger-link"/); assert.match(app(), /30일 안에 해제·다음 회차 정산」 줄에 들어가요/); });
 test('뒤로 가기는 #try·#ledger·#test 단계와 하단 버튼 문구를 되살린다', () => { assert.match(app(), /function restoreStage/); assert.match(app(), /STAGE = \{ try: 1, ledger: 2, test: 3 \}/); });
 test('되돌리기 버튼은 연료 결과 줄 안에', () => { assert.match(app(), /\$\('fuel-res'\)\.addEventListener\('click'/); assert.doesNotMatch(app(), /\$\('day-res'\)\.addEventListener\('click'/); });
 test('20%·10% 같은 값 설명은 유형별 탐지율 접힘 안', () => { assert.match(html13(), /<ul class="rates" id="rates"><\/ul>\s*<p class="hint" id="rates-note"><\/p><\/details>/); });
+
+// 15차 검수(r1·r2) — 단가 일관성·문구
+test('장부 연결 줄은 864원이 이번 단가 기준이고 다음 회차 단가로 다시 매겨짐을 밝힌다', () => { assert.match(app(), /이번 단가\(톤당 2만 원\) 기준이고, 실제로는 다음 회차 단가로 정산돼요/); });
+test('직접 넣어 보기에 들어오면 연료 줄을 바로 보여 준다', () => { assert.match(app(), /function onTry[^\n]*liveFuel\(\)/); });
+test('슬라이더 라벨은 무엇 대비인지 밝힌다', () => { assert.match(html13(), /실제 대비 보고할 연료/); assert.match(app(), /그대로 보고하면 /); assert.doesNotMatch(app(), /이 구간 원래 값/); });
+test('되돌리기 뒤 포커스는 연료 막대로', () => { assert.match(app(), /\$\('fuel'\)\.value = 80; liveFuel\(\); \$\('fuel'\)\.focus\(\)/); });
