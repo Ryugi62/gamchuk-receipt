@@ -69,6 +69,7 @@ $('test-why').textContent = `공개 어선 1척의 한 달 계측(10초, ${demo.
 // 데브넷 영수증
 try {
   const rc = await (await fetch('data/devnet.json', { cache: 'no-store' })).json();
+  if (rc.status === 'pending') throw new Error('pending');
   const ex = (s) => `https://explorer.solana.com/${s.length > 50 ? 'tx' : 'address'}/${s}?cluster=devnet`;
   $('chain-line').innerHTML = `프로그램 <a href="${ex(rc.programId)}">${rc.programId}</a>`;
   $('txs').innerHTML = rc.txs.map((t) => `<li><b>${t.label}</b><a href="${ex(t.sig)}">${t.sig.slice(0, 20)}…</a></li>`).join('');
