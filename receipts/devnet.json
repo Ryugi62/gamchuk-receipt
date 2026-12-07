@@ -1,0 +1,65 @@
+{
+  "cluster": "devnet",
+  "programId": "6zupno9oFU7DSCcjCcNEgNXb9ckNnsYw5LtNNLkHnhJJ",
+  "config": "H2QrQrATxdm5LXHBYGcExTEnQoCVCzv5mZn1oauetFuv",
+  "period": "6k7GpNosbYXQUrpNQSudaKDodqed68GWFF5Z5rmQPbCK",
+  "periodState": 5,
+  "poolKrw": "907",
+  "domainVerdict": "hold",
+  "reductionG": 361654,
+  "correctedG": 43197,
+  "saleKrw": 907,
+  "at": "2026-12-07T17:38:23.189Z",
+  "txs": [
+    {
+      "label": "initialize(역할 키 등록)",
+      "sig": "5fWAFTpcnfBxy3eAiMebRtD1EwEnuh7RAQjzmQqyMHexowbw5ob7LBktcdFAPpLowtxXh88XDBxY1Rvc96FNHd5y",
+      "ok": true
+    },
+    {
+      "label": "① 게이트웨이가 아닌 키의 앵커 → NotGateway 거부",
+      "sig": "2dU8mopDxBPEFxF3EjMLmoWf1CxxmTvEFaW6Ftqw7ExPvGbqqTmnFiH5ezBBmZoQvyQgsxG7Unjpw85ifPMNCxB8",
+      "ok": false
+    },
+    {
+      "label": "② anchor_batch(게이트웨이 서명 구간 앵커)",
+      "sig": "28zJSTAeD5KB9wRgJHQLx8rpmnGbBkFGFVWS9SKvpc2AkHrE94gUEanvbXFYx8LJk7yMXhvVyYwRWrkCTpDJoeZN",
+      "ok": true
+    },
+    {
+      "label": "② close_period(보류 — 연료↔출력 불일치)",
+      "sig": "4eQfYpo3Po8KCchjmSNHtvVQYa22EytbfosT46RSFx3ZF8XDoX7uxqaeAfd2ja2FFt5qcHgctaiEzStW9pJx3PDW",
+      "ok": true
+    },
+    {
+      "label": "③ 보류분 해제 전 판매 → InvalidTransition 거부",
+      "sig": "48DdHmY6L2QGFJGSw4dJQNXZkxTHk2BwAYcauDwNVEXK5BntygMH454dr3nNyMeTwSRWqU9pburois9hf1A2RSgx",
+      "ok": false
+    },
+    {
+      "label": "③ 검증기관이 아닌 키의 해제 → NotVerifier 거부",
+      "sig": "kufo17r3L2S2DZtXGnWGYhnVAK8CD9shuW7zhyAKwmuoEafkaD2peRHTMuSBEANo2umnsQgc84nuo77DAejSBbB",
+      "ok": false
+    },
+    {
+      "label": "③ release_hold(검증기관 서명 해제, 30일 이내)",
+      "sig": "4VWUXuiXmigXtZgoe4f76HxXKyvq3jQYM63UgaPC2JKPbBowuEz6ifzs5Ufej4uEVJJfvd9tG6k2W9uoaE11ce3k",
+      "ok": true
+    },
+    {
+      "label": "③ record_sale(등록부 일련번호 1회 기록)",
+      "sig": "2HEiaEdAhUieT26W7oFdVBVNRs2jqnm6sAXccZCBGL5RXEagHAmzeLmbRvsUsNSqyPqMnvvqx4dctVWygQrWrEpv",
+      "ok": true
+    },
+    {
+      "label": "③ settle(수탁 입금 확인 → 배당 풀 합산)",
+      "sig": "4RaVFBpeXTRQCybogtn6gHLDWDSaG556DNhJohppuwpAUNBn7dmaJ1hMTqbcg7h5m3ETW2fTuaAyVci4t75BCDoL",
+      "ok": true
+    },
+    {
+      "label": "재청구: 같은 구간 두 번째 정산 → InvalidTransition 거부",
+      "sig": "Xwniaf23JjwqX84xuLMEw2PUFuPJK2yumPBN7sWFZb73fc65RA8QU2dQMH3B1zTJ5odCmhHFP4gNRU6vuLuXNN9",
+      "ok": false
+    }
+  ]
+}

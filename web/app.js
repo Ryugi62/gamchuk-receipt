@@ -175,7 +175,7 @@ try {
   if (rc.status === 'pending') throw new Error('pending');
   const ex = (s) => `https://explorer.solana.com/${s.length > 50 ? 'tx' : 'address'}/${s}?cluster=devnet`;
   $('chain-line').innerHTML = `프로그램 <a href="${ex(rc.programId)}">${rc.programId}</a>`;
-  $('txs').innerHTML = rc.txs.map((t) => `<li><b>${t.label}</b><a href="${ex(t.sig)}">${t.sig.slice(0, 20)}…</a></li>`).join('');
+  $('txs').innerHTML = rc.txs.map((t) => `<li><b>${t.ok ? '' : '거부 확인 · '}${t.label}</b><a href="${ex(t.sig)}">${t.sig.slice(0, 20)}…</a></li>`).join('');
 } catch {
   $('chain-h').textContent = '솔라나 데브넷 배포'; $('chain-b').hidden = false;
   $('chain-line').textContent = '솔라나 시험망(데브넷)에 곧 올라가요. 프로그램은 이미 만들어 시험을 통과했고, 그전까지는 아래 시험 기록으로 확인할 수 있어요.';
