@@ -67,6 +67,12 @@ jobs:
         run: |
           set -o pipefail
           cargo build-sbf --tools-version v1.56 --arch v0 --manifest-path programs/gamchuk_receipt/Cargo.toml --sbf-out-dir target/deploy 2>&1 | tail -15
+          # 데브넷 후보: sbpf v1~v3 (배포 단계가 데브넷 활성 기능을 보고 고른다)
+          for a in v1 v2 v3; do
+            mkdir -p target/cand-$a
+            cargo build-sbf --tools-version v1.56 --arch $a --manifest-path programs/gamchuk_receipt/Cargo.toml --sbf-out-dir target/cand-$a 2>&1 | tail -3 || echo "arch $a 빌드 실패"
+          done
+          for f in target/deploy/*.so target/cand-*/*.so; do python3 -c "import sys,struct;b=open(sys.argv[1],'rb').read(64);print(sys.argv[1],'e_machine',struct.unpack('<H',b[18:20])[0],'e_flags',hex(struct.unpack('<I',b[48:52])[0]))" $f; done
           mkdir -p target/idl target/types
           anchor idl build -p gamchuk_receipt -o target/idl/gamchuk_receipt.json -t target/types/gamchuk_receipt.ts 2>&1 | tail -15
           ls -la target/deploy target/idl
@@ -85,6 +91,7 @@ jobs:
             target/idl
             target/types
             target/deploy/*.so
+            target/cand-*/*.so
 
   deploy:
     needs: test
@@ -115,8 +122,25 @@ jobs:
           RPC="${DEVNET_RPC:-https://api.devnet.solana.com}"
           solana config set --url "$RPC" > /dev/null
           solana balance
-          solana program deploy build/target/deploy/gamchuk_receipt.so --program-id program.json --max-sign-attempts 30 2>&1 | tee deploy.log
-          rm program.json
+          echo "== 데브넷 sbpf 기능 상태"; solana feature status 2>&1 | grep -i sbpf || true
+          # 지난 실패가 남긴 버퍼 회수
+          for b in $(solana program show --buffers 2>/dev/null | awk 'NF>=3 && $1 ~ /^[1-9A-HJ-NP-Za-km-z]{32,44}$/ {print $1}'); do solana program close "$b" || true; done
+          solana balance
+          ok=""
+          for so in build/target/cand-v1/gamchuk_receipt.so build/target/cand-v2/gamchuk_receipt.so build/target/cand-v3/gamchuk_receipt.so build/target/deploy/gamchuk_receipt.so; do
+            [ -f "$so" ] || continue
+            echo "== 시도: $so"
+            solana-keygen new --no-bip39-passphrase --silent --force -o buf.json > /dev/null
+            if ! solana program write-buffer "$so" --buffer buf.json --max-sign-attempts 30 2>&1 | grep -v -i 'seed\|phrase' ; then echo write 실패; fi
+            BUF=$(solana-keygen pubkey buf.json)
+            if solana program deploy --buffer "$BUF" --program-id program.json --max-sign-attempts 30 2>&1 | tee -a deploy.log; then
+              if solana program show 6zupno9oFU7DSCcjCcNEgNXb9ckNnsYw5LtNNLkHnhJJ > /dev/null 2>&1; then ok="$so"; echo "배포 성공: $so" | tee -a deploy.log; break; fi
+            fi
+            solana program close "$BUF" || true
+          done
+          rm -f program.json buf.json
+          solana balance
+          [ -n "$ok" ]
           solana program show 6zupno9oFU7DSCcjCcNEgNXb9ckNnsYw5LtNNLkHnhJJ | tee -a deploy.log
       - name: 데브넷 시나리오(영수증 서명 기록)
         env:
