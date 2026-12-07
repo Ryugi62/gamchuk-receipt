@@ -38,10 +38,10 @@ export function runScenario(kind, ctx) {
   if (kind === 'unsigned') {
     const sig = ctx.gateway.sign(canonicalBytes(payload));
     const edited = { ...payload, samples: scale(samples, 0.8) }; // 서명 뒤 엑셀에서 연료를 20% 낮춤
-    const r1 = checkReceipt(edited, sig, ctx.gateway.verify);
-    step('receipt', '서명 뒤 고친 값', r1.ok, r1.ok ? '' : '서명과 값이 맞지 않아요');
     const r2 = checkReceipt(payload, null, ctx.gateway.verify);
     step('receipt', '서명 없이 올린 값', r2.ok, r2.ok ? '' : '게이트웨이 서명이 없어요');
+    const r1 = checkReceipt(edited, sig, ctx.gateway.verify);
+    step('receipt', '서명 뒤 고친 값', r1.ok, r1.ok ? '' : '서명과 값이 맞지 않아요');
     return { outcome: 'rejected', state: null, steps };
   }
   const sig = ctx.gateway.sign(canonicalBytes(payload));
@@ -76,11 +76,11 @@ export function runScenario(kind, ctx) {
   }
   // 검증기관이 교정 성적서로 유량계 오차를 확인 → 보정한 원본 값으로 감축량을 다시 계산해 판매(과소 보고로 부풀린 감축량은 팔지 않는다)
   const corrected = reductionOf(summarize(ctx.window));
-  step('correct', '교정 보정', true, `유량계 −20% 오차 확인 → 보정 감축량 ${(corrected / 1e6).toFixed(3)}톤 CO₂(보고값 ${(reductionG / 1e6).toFixed(3)}톤)`);
+  step('correct', '유량계 오차 보정', true, `유량계 −20% 오차 확인 → 보정 감축량 ${(corrected / 1e6).toFixed(3)}톤 CO₂(보고값 ${(reductionG / 1e6).toFixed(3)}톤)`);
   state = L.sell(state, corrected);
   const saleKrw = Math.round((corrected / 1e6) * DEMO_PRICE);
   step('sale', '판매 기록', true, `등록부 일련번호 1회 기록 · ${saleKrw.toLocaleString('ko-KR')}원`);
   state = L.settle(state);
-  step('settle', '정산', true, '수탁 입금 확인 서명 → 배당 풀 합산(1회)');
+  step('settle', '정산', true, '수탁 입금 확인 서명 — 이번 회차 배당에 넣었어요(한 번만)');
   return { ...res, outcome: 'settled', state, saleKrw, correctedG: corrected };
 }

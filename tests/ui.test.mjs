@@ -27,3 +27,21 @@ test('단계 설명 단위는 「톤 CO₂」 하나', async () => {
   const src = readFileSync(new URL('../application/scenarios.js', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /tCO₂e/);
 });
+
+// 6차 검수 공통 지적
+const css = () => readFileSync(new URL('../web/style.css', import.meta.url), 'utf8');
+const html = () => readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+test('모바일 표 줄은 이름 위·값 아래로 쌓고, 상시 오른쪽 60px 여백을 두지 않는다', () => {
+  assert.doesNotMatch(css(), /padding-right:60px/);
+  assert.match(css(), /flex-direction:column/);
+});
+test('3번 카드 설명은 「바로잡은 값만큼」 정산을 말한다', () => {
+  assert.match(html(), /바로잡은 값만큼 정산돼요/);
+});
+test('결과 카드에 판정어를 숨기지 않고, 다른 시나리오로 가는 칩이 있다', () => {
+  assert.doesNotMatch(app(), /\$\('verdict'\)\.hidden = true/);
+  assert.match(html(), /id="chips"/);
+});
+test('감축량 숫자 뒤 단위는 「톤 CO₂」(맨 「톤」 남김 없음)', () => {
+  assert.doesNotMatch(app(), /\}톤(?! CO₂)/);
+});
