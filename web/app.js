@@ -88,12 +88,16 @@ function reset({ push = true } = {}) {
   $('next').textContent = CTA[0];
   try { ['gr-last', 'gr-fuel', 'gr-day'].forEach((k) => sessionStorage.removeItem(k)); } catch {}
   $('fuel').value = 80; $('fuel-out').textContent = '80%'; $('day').value = 10;
-  $('fuel-res').textContent = '막대를 움직이면 바로 판정해요'; $('fuel-res').className = 'live mid'; liveDay();
+  $('fuel-res').hidden = true; liveDay();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 document.querySelectorAll('.card, .chip').forEach((b) => b.addEventListener('click', () => run(b.dataset.s)));
+const STAGE = { try: 1, ledger: 2, test: 3 };
+const STAGE_CTA = ['', '이 864원이 들어가는 회차 장부 보기', '실데이터로 잰 탐지율 보기', '1번부터 다시 보기'];
+// 3번 뒤 단계(#try·#ledger·#test)로 돌아오면 그 칸과 하단 버튼 문구를 함께 되살린다
+function restoreStage(h) { if (current !== 'release') show('release', runScenario('release', ctx({ releaseDay: 10 }))); tried = STAGE[h]; $('next').textContent = STAGE_CTA[tried]; $(h).scrollIntoView({ block: 'start' }); }
 let tried = 0; // 3번 뒤: 0 아직 · 1 직접 넣어 보기 칸 · 2 회차 장부 · 3 실데이터 칸
-function onTry(push) { if (current !== 'release' || tried > 0) return; tried = 1; if (push) try { history.pushState({ s: current }, '', '#try'); } catch {} $('next').textContent = '이 864원이 들어가는 회차 장부 보기'; }
+function onTry(push) { if (current !== 'release' || tried > 0) return; tried = 1; if (push) try { history.pushState({ s: current }, '', '#try'); } catch {} $('next').textContent = STAGE_CTA[1]; }
 $('next').addEventListener('click', () => {
   const i = order.indexOf(current);
   if (i === 2 && tried === 0) { onTry(true); $('try').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
@@ -112,7 +116,8 @@ function liveFuel() {
   const held = r.outcome === 'held';
   const head = held ? '보류돼요. 이번 배당에서 빠져요' : (t <= 0 ? '통과했지만 감축량이 0 이하라 배당할 몫이 없어요' : (k === 100 ? '원본 그대로예요. 통과해서 배당에 들어가요' : '통과돼요. 배당에 들어가요'));
   const tTxt = t <= 0 ? `이 구간 감축량이 ${t < 0 ? '−' : ''}${Math.abs(t).toFixed(3)}톤 CO₂라 회차 합계를 그만큼 줄여요` : `감축량 ${t.toFixed(3)}톤 CO₂`;
-  $('fuel-res').innerHTML = `${head}<span class="sub2">${tTxt} · 연료소비율 ${r.summary.sfoc.toFixed(1)} g/kWh(이 구간 원래 값 ${SFOC0.toFixed(1)})</span>`;
+  $('fuel-res').hidden = false;
+  $('fuel-res').innerHTML = `${head}<span class="sub2">${tTxt} · 연료소비율 ${r.summary.sfoc.toFixed(1)} g/kWh(이 구간 원래 값 ${SFOC0.toFixed(1)})</span>${held ? '' : '<button class="back" id="fuel-back" type="button">연료 80%로 되돌리기</button>'}`;
   $('fuel-res').className = 'live ' + (held ? 'hold' : (t <= 0 ? 'mid' : 'ok'));
   try { sessionStorage.setItem('gr-fuel', k); } catch {}
   if (typeof liveDay === 'function') liveDay();
@@ -120,7 +125,7 @@ function liveFuel() {
 function liveDay() {
   const d = +$('day').value; $('day-out').textContent = d + '일';
   const f = +$('fuel').value;
-  if (runScenario('custom', ctx({ fuelScale: f / 100 })).outcome !== 'held') { $('day-res').innerHTML = `보류된 구간이 없어요<span class="sub2">연료 ${f}%는 통과라 풀 것이 없어요. 연료를 ${holdEdge() + 1}% 아래로 낮추면 보류돼요</span><button class="back" id="fuel-back" type="button">연료 80%로 되돌리기</button>`; $('day-res').className = 'live mid'; return; }
+  if (runScenario('custom', ctx({ fuelScale: f / 100 })).outcome !== 'held') { $('day-res').innerHTML = `보류된 구간이 없어요<span class="sub2">연료 ${f}%는 통과라 풀 것이 없어요. 연료를 ${holdEdge() + 1}% 아래로 낮추면 보류돼요</span>`; $('day-res').className = 'live mid'; return; }
   const r = runScenario('release', ctx({ releaseDay: d }));
   $('day-res').innerHTML = r.outcome === 'settled' ? `${d}일째 서명으로 풀려서 ${won(r.saleKrw)} 정산돼요<span class="sub2">얼마나 줄여 보내든 교정 뒤 실제 값만 정산돼요</span>` : `${d}일째 서명은 30일이 지나서 못 풀어요<span class="sub2">이의 신청 14일이 지나면 제외돼요</span>`;
   $('day-res').className = 'live ' + (r.outcome === 'settled' ? 'ok' : 'reject');
@@ -132,12 +137,12 @@ $('day').addEventListener('input', liveDay);
 function reveal(id) { const b = $(id).getBoundingClientRect().bottom, lim = innerHeight - 96; if (b > lim) window.scrollBy({ top: b - lim + 16, behavior: 'smooth' }); }
 $('fuel').addEventListener('change', () => reveal('fuel-res')); $('day').addEventListener('change', () => reveal('day-res'));
 ['fuel', 'day'].forEach((id) => $(id).addEventListener('input', () => onTry(false)));
-$('day-res').addEventListener('click', (e) => { if (e.target.id === 'fuel-back') { $('fuel').value = 80; liveFuel(); } });
+$('fuel-res').addEventListener('click', (e) => { if (e.target.id === 'fuel-back') { $('fuel').value = 80; liveFuel(); } });
 let edge = null; // 100%에서 내려가며 처음 보류되는 연료 배율
 function holdEdge() { if (edge === null) { edge = 50; for (let k = 99; k >= 50; k--) if (runScenario('custom', ctx({ fuelScale: k / 100 })).outcome === 'held') { edge = k; break; } } return edge; }
 try { const f = sessionStorage.getItem('gr-fuel'), d = sessionStorage.getItem('gr-day'); if (f) $('fuel').value = f; if (d) $('day').value = d; } catch {}
 { let f0 = null; try { f0 = sessionStorage.getItem('gr-fuel'); } catch {} if (f0) liveFuel(); else liveDay(); }
-{ const h = location.hash.slice(1); if (order.includes(h)) { try { history.replaceState({ s: h }, '', location.href); } catch {} run(h, { push: false }); } else { try { const last = sessionStorage.getItem('gr-last'); if (order.includes(last)) run(last, { scroll: false }); } catch {} } }
+{ const h = location.hash.slice(1); if (STAGE[h]) restoreStage(h); else if (order.includes(h)) { try { history.replaceState({ s: h }, '', location.href); } catch {} run(h, { push: false }); } else { try { const last = sessionStorage.getItem('gr-last'); if (order.includes(last)) run(last, { scroll: false }); } catch {} } }
 
 // 맨 위로 — 한 화면 반 넘게 내리면
 let lastY = 0; addEventListener('scroll', () => { const y = scrollY; $('totop').hidden = y < innerHeight * 1.5 || y > lastY; lastY = y; }, { passive: true });
@@ -146,6 +151,7 @@ $('totop').addEventListener('click', () => { window.scrollTo(0, 0); $('totop').h
 // 회차 장부(원고 장 8 숫자 예)
 const rd = roundDividend({ passedT: 920, heldT: 80, releasedT: 50, priceT: DEMO_PRICE, priceNext: 21000, costRate: 0.1 });
 $('div-t').textContent = won(rd.dividendT);
+$('ledger-link').textContent = `3번에서 풀려 정산한 ${won(runScenario('release', ctx({ releaseDay: 10 })).saleKrw)}은 「30일 안에 해제·다음 회차 정산」 줄에 들어가는 1시간 구간 하나예요.`;
 $('flow').innerHTML = [
   ['회차 감축량', `${rd.totalT.toLocaleString('ko-KR')}톤 CO₂`], ['통과·이번 회차 정산', `920톤 CO₂ · ${won(rd.settledKrwT)}`],
   ['보류', '80톤 CO₂'], ['30일 안에 해제·다음 회차 정산', `50톤 CO₂ · ${won(rd.settledKrwNext)}`], ['30일 안에 못 풀면 이의 신청 14일 뒤 제외', `${rd.excludedT}톤 CO₂`],
@@ -176,7 +182,7 @@ try {
 }
 
 try { history.scrollRestoration = 'manual'; } catch {}
-addEventListener('popstate', (e) => { const k = e.state?.s || location.hash.slice(1); if (order.includes(k)) { run(k, { push: false }); tried = 0; $('next').textContent = CTA[order.indexOf(k) + 1]; } else reset({ push: false }); });
+addEventListener('popstate', (e) => { const h = location.hash.slice(1); if (STAGE[h]) { restoreStage(h); return; } const k = e.state?.s || h; if (order.includes(k)) { run(k, { push: false }); tried = 0; $('next').textContent = CTA[order.indexOf(k) + 1]; } else reset({ push: false }); });
 
 
 $('why').addEventListener('toggle', () => { if ($('why').open) $('why').scrollIntoView({ behavior: 'smooth', block: 'start' }); });

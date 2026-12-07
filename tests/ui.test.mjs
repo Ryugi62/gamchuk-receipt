@@ -123,10 +123,16 @@ test('데브넷 대기 칸에 CI 시험 기록 링크', () => { assert.match(app
 
 // 13차 검수 공통 지적(r1·r2·r3) + 디자인 시스템 하드 규칙
 test('음수 margin 없음(TDS 하드 규칙)', () => { assert.doesNotMatch(css(), /margin[a-z-]*:\s*-\d/); });
-test('슬라이더를 만지기 전 연료 줄은 중립 안내', () => { assert.match(html13(), /id="fuel-res"[^>]*>막대를 움직이면 바로 판정해요</); });
+test('슬라이더를 만지기 전 연료 줄은 숨김(첫 화면 하단 버튼에 반쯤 깔리지 않게)', () => { assert.match(html13(), /id="fuel-res"[^>]*hidden/); });
 test('슬라이더를 움직이면 결과 줄이 하단 버튼 위로 보이게 스크롤', () => { assert.match(app(), /function reveal/); });
 test('되돌리기 버튼은 44px 이상 약한 버튼', () => { assert.match(css(), /\.live \.back \{[^}]*min-height:44px[^}]*background:var\(--blue-l\)/); });
 test('장부·데모 문구에 줄표 없음', () => { assert.doesNotMatch(html13(), /회차 예시 —/); assert.doesNotMatch(app(), /통과 — 이번|해제 — 다음|못 풀면 — 이의/); });
 test('1번부터 다시 보기는 슬라이더 값도 처음으로', () => { assert.match(app(), /function reset[\s\S]{0,900}\$\('fuel'\)\.value = 80[\s\S]{0,200}\$\('day'\)\.value = 10/); });
 test('하단 버튼은 직접 넣어 보기 → 회차 장부 → 탐지율', () => { assert.match(app(), /이 864원이 들어가는 회차 장부 보기/); assert.match(html13(), /id="ledger"/); });
 test('데브넷 대기 문구는 「곧 올라가요」 + 배포 대기 배지', () => { assert.doesNotMatch(app(), /올리는 중이에요/); assert.match(app(), /곧 올라가요/); assert.match(html13(), /배포 대기/); });
+
+// 14차 검수 공통 지적(r1·r2)
+test('장부에 3번의 864원이 어느 줄인지 보인다(접힘 밖)', () => { assert.match(html13(), /id="ledger-link"/); assert.match(app(), /30일 안에 해제·다음 회차 정산」 줄에 들어가는 1시간 구간 하나/); });
+test('뒤로 가기는 #try·#ledger·#test 단계와 하단 버튼 문구를 되살린다', () => { assert.match(app(), /function restoreStage/); assert.match(app(), /STAGE = \{ try: 1, ledger: 2, test: 3 \}/); });
+test('되돌리기 버튼은 연료 결과 줄 안에', () => { assert.match(app(), /\$\('fuel-res'\)\.addEventListener\('click'/); assert.doesNotMatch(app(), /\$\('day-res'\)\.addEventListener\('click'/); });
+test('20%·10% 같은 값 설명은 유형별 탐지율 접힘 안', () => { assert.match(html13(), /<ul class="rates" id="rates"><\/ul>\s*<p class="hint" id="rates-note"><\/p><\/details>/); });
