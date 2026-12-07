@@ -68,6 +68,10 @@ jobs:
           set -o pipefail
           cargo build-sbf --tools-version v1.56 --arch v0 --manifest-path programs/gamchuk_receipt/Cargo.toml --sbf-out-dir target/deploy 2>&1 | tail -15
           # 데브넷 후보: sbpf v1~v3 (배포 단계가 데브넷 활성 기능을 보고 고른다)
+          for t in v1.48 v1.47 v1.45 v1.43; do
+            mkdir -p target/cand-old-$t
+            cargo build-sbf --tools-version $t --manifest-path programs/gamchuk_receipt/Cargo.toml --sbf-out-dir target/cand-old-$t 2>&1 | tail -3 || echo "tools $t 빌드 실패"
+          done
           for a in v1 v2 v3; do
             mkdir -p target/cand-$a
             cargo build-sbf --tools-version v1.56 --arch $a --manifest-path programs/gamchuk_receipt/Cargo.toml --sbf-out-dir target/cand-$a 2>&1 | tail -3 || echo "arch $a 빌드 실패"
@@ -106,9 +110,9 @@ jobs:
         with:
           name: build
           path: build
-      - name: Agave 설치
+      - name: Agave 설치(배포는 최신 stable CLI — 데브넷 기능 목록을 아는 판)
         run: |
-          sh -c "$(curl -sSfL https://release.anza.xyz/${AGAVE_VERSION}/install)"
+          sh -c "$(curl -sSfL https://release.anza.xyz/stable/install)"
           echo "$HOME/.local/share/solana/install/active_release/bin" >> $GITHUB_PATH
       - name: 데브넷 배포
         env:
@@ -127,7 +131,11 @@ jobs:
           for b in $(solana program show --buffers 2>/dev/null | awk 'NF>=3 && $1 ~ /^[1-9A-HJ-NP-Za-km-z]{32,44}$/ {print $1}'); do solana program close "$b" || true; done
           solana balance
           ok=""
-          for so in build/target/cand-v1/gamchuk_receipt.so build/target/cand-v2/gamchuk_receipt.so build/target/cand-v3/gamchuk_receipt.so build/target/deploy/gamchuk_receipt.so; do
+          solana --version
+          for f in $(ls build/target/cand-*/*.so build/target/deploy/*.so 2>/dev/null); do python3 -c "import sys,struct;b=open(sys.argv[1],'rb').read(64);print(sys.argv[1],struct.unpack('<H',b[18:20])[0],hex(struct.unpack('<I',b[48:52])[0]))" $f; done
+          OLD=$(for f in build/target/cand-old-*/gamchuk_receipt.so; do [ -f "$f" ] && python3 -c "import sys,struct;b=open(sys.argv[1],'rb').read(64);sys.exit(0 if struct.unpack('<H',b[18:20])[0]==247 and struct.unpack('<I',b[48:52])[0]==0 else 1)" $f && echo $f; done | head -1)
+          echo "옛 형식(247/0) 후보: ${OLD:-없음}"
+          for so in $OLD build/target/cand-v3/gamchuk_receipt.so build/target/cand-v1/gamchuk_receipt.so build/target/cand-v2/gamchuk_receipt.so build/target/deploy/gamchuk_receipt.so; do
             [ -f "$so" ] || continue
             echo "== 시도: $so"
             solana-keygen new --no-bip39-passphrase --silent --force -o buf.json > /dev/null
