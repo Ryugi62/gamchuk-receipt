@@ -56,6 +56,9 @@ log('initialize(역할 키 등록)', await program.methods.initialize(gateway.pu
 await expectFail('① 게이트웨이가 아닌 키의 앵커 → NotGateway 거부', program.methods.anchorBatch(facility, new BN(start), root, new BN(reductionG))
   .accountsPartial({ payer: payerKp.publicKey, gateway: stranger.publicKey, config, period: periodPda(facility, start), systemProgram: SystemProgram.programId }), [stranger]);
 
+await expectFail('① 겹치는 구간(정시+30분 시작)으로 같은 계측 재앵커 → InvalidWindow 거부', program.methods.anchorBatch(facility, new BN(start + 1800), root, new BN(reductionG))
+  .accountsPartial({ payer: payerKp.publicKey, gateway: gateway.publicKey, config, period: periodPda(facility, start + 1800), systemProgram: SystemProgram.programId }), [gateway]);
+
 const p = periodPda(facility, start);
 log('② anchor_batch(게이트웨이 서명 구간 앵커)', await program.methods.anchorBatch(facility, new BN(start), root, new BN(reductionG))
   .accountsPartial({ payer: payerKp.publicKey, gateway: gateway.publicKey, config, period: p, systemProgram: SystemProgram.programId }).signers([gateway]).rpc());

@@ -37,6 +37,7 @@ pub mod gamchuk_receipt {
 
     /// ① 구간 묶음 루트 기록 — 게이트웨이 서명 필수, 같은 (설비, 시작 시각)은 PDA라 두 번 못 올림
     pub fn anchor_batch(ctx: Context<AnchorBatch>, facility_id: u32, start_ts: i64, merkle_root: [u8; 32], reduction_g: i64) -> Result<()> {
+        require!(rules::window_ok(start_ts), ReceiptError::InvalidWindow);
         let p = &mut ctx.accounts.period;
         p.config = ctx.accounts.config.key();
         p.facility_id = facility_id;
@@ -221,4 +222,6 @@ pub enum ReceiptError {
     BadState,
     #[msg("배당 풀 합계 넘침")]
     Overflow,
+    #[msg("구간 시작은 정시 1시간 칸만 — 겹치는 구간으로 같은 계측을 두 번 앵커할 수 없다")]
+    InvalidWindow,
 }

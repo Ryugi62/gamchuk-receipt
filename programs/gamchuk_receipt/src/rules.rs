@@ -8,8 +8,8 @@ pub const APPEAL_SECS: i64 = 14 * 24 * 60 * 60;
 pub const SLOT_SECS: i64 = 3600;
 
 /// 구간 시작 시각이 정시 칸인가
-pub fn window_ok(_start_ts: i64) -> bool {
-    true
+pub fn window_ok(start_ts: i64) -> bool {
+    start_ts >= 0 && start_ts % SLOT_SECS == 0
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
