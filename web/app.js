@@ -86,16 +86,19 @@ function reset({ push = true } = {}) {
   $('verdict-line').textContent = '어선 1척의 실제 1시간 계측(10초마다 360번)으로 판정해요.';
   document.querySelectorAll('.card, .chip').forEach((b) => b.setAttribute('aria-pressed', 'false'));
   $('next').textContent = CTA[0];
-  try { sessionStorage.removeItem('gr-last'); } catch {}
+  try { ['gr-last', 'gr-fuel', 'gr-day'].forEach((k) => sessionStorage.removeItem(k)); } catch {}
+  $('fuel').value = 80; $('fuel-out').textContent = '80%'; $('day').value = 10;
+  $('fuel-res').textContent = '막대를 움직이면 바로 판정해요'; $('fuel-res').className = 'live mid'; liveDay();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 document.querySelectorAll('.card, .chip').forEach((b) => b.addEventListener('click', () => run(b.dataset.s)));
-let tried = 0; // 3번 뒤: 0 아직 · 1 직접 넣어 보기 칸 · 2 실데이터 칸
-function onTry(push) { if (current !== 'release' || tried > 0) return; tried = 1; if (push) try { history.pushState({ s: current }, '', '#try'); } catch {} $('next').textContent = '실데이터로 잰 탐지율 보기'; }
+let tried = 0; // 3번 뒤: 0 아직 · 1 직접 넣어 보기 칸 · 2 회차 장부 · 3 실데이터 칸
+function onTry(push) { if (current !== 'release' || tried > 0) return; tried = 1; if (push) try { history.pushState({ s: current }, '', '#try'); } catch {} $('next').textContent = '이 864원이 들어가는 회차 장부 보기'; }
 $('next').addEventListener('click', () => {
   const i = order.indexOf(current);
   if (i === 2 && tried === 0) { onTry(true); $('try').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-  if (i === 2 && tried === 1) { tried = 2; try { history.pushState({ s: current }, '', '#test'); } catch {} $('test').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('next').textContent = '1번부터 다시 보기'; return; }
+  if (i === 2 && tried === 1) { tried = 2; try { history.pushState({ s: current }, '', '#ledger'); } catch {} $('ledger').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('next').textContent = '실데이터로 잰 탐지율 보기'; return; }
+  if (i === 2 && tried === 2) { tried = 3; try { history.pushState({ s: current }, '', '#test'); } catch {} $('test').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('next').textContent = '1번부터 다시 보기'; return; }
   if (i === 2) { tried = 0; reset(); return; }
   run(order[i + 1]);
 });
@@ -108,7 +111,7 @@ function liveFuel() {
   const t = r.reductionG / 1e6;
   const held = r.outcome === 'held';
   const head = held ? '보류돼요. 이번 배당에서 빠져요' : (t <= 0 ? '통과했지만 감축량이 0 이하라 배당할 몫이 없어요' : (k === 100 ? '원본 그대로예요. 통과해서 배당에 들어가요' : '통과돼요. 배당에 들어가요'));
-  const tTxt = t <= 0 ? `감축량 0 이하(${t.toFixed(3)}톤 CO₂는 회차 합계에서 빼요)` : `감축량 ${t.toFixed(3)}톤 CO₂`;
+  const tTxt = t <= 0 ? `이 구간 감축량이 ${t < 0 ? '−' : ''}${Math.abs(t).toFixed(3)}톤 CO₂라 회차 합계를 그만큼 줄여요` : `감축량 ${t.toFixed(3)}톤 CO₂`;
   $('fuel-res').innerHTML = `${head}<span class="sub2">${tTxt} · 연료소비율 ${r.summary.sfoc.toFixed(1)} g/kWh(이 구간 원래 값 ${SFOC0.toFixed(1)})</span>`;
   $('fuel-res').className = 'live ' + (held ? 'hold' : (t <= 0 ? 'mid' : 'ok'));
   try { sessionStorage.setItem('gr-fuel', k); } catch {}
@@ -125,12 +128,15 @@ function liveDay() {
 }
 $('fuel').addEventListener('input', liveFuel);
 $('day').addEventListener('input', liveDay);
+// 결과 줄이 하단 버튼 밑에 깔리면 그만큼만 올린다
+function reveal(id) { const b = $(id).getBoundingClientRect().bottom, lim = innerHeight - 96; if (b > lim) window.scrollBy({ top: b - lim + 16, behavior: 'smooth' }); }
+$('fuel').addEventListener('change', () => reveal('fuel-res')); $('day').addEventListener('change', () => reveal('day-res'));
 ['fuel', 'day'].forEach((id) => $(id).addEventListener('input', () => onTry(false)));
 $('day-res').addEventListener('click', (e) => { if (e.target.id === 'fuel-back') { $('fuel').value = 80; liveFuel(); } });
 let edge = null; // 100%에서 내려가며 처음 보류되는 연료 배율
 function holdEdge() { if (edge === null) { edge = 50; for (let k = 99; k >= 50; k--) if (runScenario('custom', ctx({ fuelScale: k / 100 })).outcome === 'held') { edge = k; break; } } return edge; }
 try { const f = sessionStorage.getItem('gr-fuel'), d = sessionStorage.getItem('gr-day'); if (f) $('fuel').value = f; if (d) $('day').value = d; } catch {}
-liveFuel(); liveDay();
+{ let f0 = null; try { f0 = sessionStorage.getItem('gr-fuel'); } catch {} if (f0) liveFuel(); else liveDay(); }
 { const h = location.hash.slice(1); if (order.includes(h)) { try { history.replaceState({ s: h }, '', location.href); } catch {} run(h, { push: false }); } else { try { const last = sessionStorage.getItem('gr-last'); if (order.includes(last)) run(last, { scroll: false }); } catch {} } }
 
 // 맨 위로 — 한 화면 반 넘게 내리면
@@ -141,8 +147,8 @@ $('totop').addEventListener('click', () => { window.scrollTo(0, 0); $('totop').h
 const rd = roundDividend({ passedT: 920, heldT: 80, releasedT: 50, priceT: DEMO_PRICE, priceNext: 21000, costRate: 0.1 });
 $('div-t').textContent = won(rd.dividendT);
 $('flow').innerHTML = [
-  ['회차 감축량', `${rd.totalT.toLocaleString('ko-KR')}톤 CO₂`], ['통과 — 이번 회차 정산', `920톤 CO₂ · ${won(rd.settledKrwT)}`],
-  ['보류', '80톤 CO₂'], ['30일 안에 해제 — 다음 회차 정산', `50톤 CO₂ · ${won(rd.settledKrwNext)}`], ['30일 안에 못 풀면 — 이의 신청 14일 뒤 제외', `${rd.excludedT}톤 CO₂`],
+  ['회차 감축량', `${rd.totalT.toLocaleString('ko-KR')}톤 CO₂`], ['통과·이번 회차 정산', `920톤 CO₂ · ${won(rd.settledKrwT)}`],
+  ['보류', '80톤 CO₂'], ['30일 안에 해제·다음 회차 정산', `50톤 CO₂ · ${won(rd.settledKrwNext)}`], ['30일 안에 못 풀면 이의 신청 14일 뒤 제외', `${rd.excludedT}톤 CO₂`],
 ].map(([a, b]) => `<li><span>${a}</span><b>${b}</b></li>`).join('');
 $('ledger-why').textContent = `배당 = 정산 완료된 판매대금 × (1 − 공제 10%) × 지분율. 공제 10%는 운영·검증 비용 5%와 정산 준비금 5%예요. 920 t × 2만 원 = ${won(rd.settledKrwT)} → 공제 뒤 ${won(rd.dividendT)}. 보류분은 감축량이 아니라 해제 뒤 실제로 팔린 다음 회차의 단가(가정 톤당 2만 1천 원)로 정산해요. 위 데모 구간(1시간·864원)은 이 장부의 한 줄이에요. 숫자는 domain/dividend.js가 계산해요.`;
 
@@ -164,8 +170,8 @@ try {
   $('chain-line').innerHTML = `프로그램 <a href="${ex(rc.programId)}">${rc.programId}</a>`;
   $('txs').innerHTML = rc.txs.map((t) => `<li><b>${t.label}</b><a href="${ex(t.sig)}">${t.sig.slice(0, 20)}…</a></li>`).join('');
 } catch {
-  $('chain-h').textContent = '솔라나 데브넷 배포';
-  $('chain-line').textContent = '솔라나 시험망(데브넷)에 올리는 중이에요. 프로그램은 이미 만들어 시험을 통과했고, 올라가면 이 칸에 거래 링크가 생겨요.';
+  $('chain-h').textContent = '솔라나 데브넷 배포'; $('chain-b').hidden = false;
+  $('chain-line').textContent = '솔라나 시험망(데브넷)에 곧 올라가요. 프로그램은 이미 만들어 시험을 통과했고, 그전까지는 아래 시험 기록으로 확인할 수 있어요.';
   $('txs').innerHTML = [['솔라나 프로그램', '명령 5개(앵커·상태 확정·보류 해제·판매·정산) + 설정 1개'], ['시험', '규칙 단위 10개 + 로컬 검증기 통합 11개 통과 · <a href="https://github.com/Ryugi62/gamchuk-receipt/actions" target="_blank" rel="noopener">시험 기록 보기</a>']].map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('');
 }
 

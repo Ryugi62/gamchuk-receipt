@@ -1,5 +1,5 @@
 [hidden] { display:none !important; }
-:root { --blue:#3182F6; --blue-d:#1B64DA; --ink:#191F28; --sub:#4E5968; --line:#E5E8EB; --bg:#F2F4F6; --red:#C01B2A; --amber:#9A5200; --green:#0B6B3A; }
+:root { --blue:#3182F6; --blue-d:#1B64DA; --ink:#191F28; --sub:#4E5968; --line:#E5E8EB; --bg:#F2F4F6; --red:#C01B2A; --amber:#9A5200; --green:#0B6B3A; --blue-l:#E8F3FF; }
 * { box-sizing:border-box; }
 html { -webkit-text-size-adjust:100%; }
 body { margin:0; word-break:keep-all; overflow-wrap:anywhere; font-family:-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; font-size:17px; line-height:1.6; color:var(--ink); background:#fff; }
@@ -42,8 +42,8 @@ details p, details div { font-size:15px; color:var(--sub); }
 .panel { padding:24px 0; border-top:1px solid var(--line); }
 .field { display:flex; justify-content:space-between; gap:8px; font-weight:600; margin-top:8px; }
 input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:44px; background:transparent; }
-input[type=range]::-webkit-slider-runnable-track { height:8px; border-radius:4px; background:var(--line); }
-input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:28px; height:28px; margin-top:-10px; border-radius:50%; background:#fff; border:2px solid var(--blue-d); box-shadow:none; }
+input[type=range]::-webkit-slider-runnable-track { height:28px; border-radius:4px; background:linear-gradient(var(--line), var(--line)) center / 100% 8px no-repeat; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:28px; height:28px; border-radius:50%; background:#fff; border:2px solid var(--blue-d); box-shadow:none; }
 input[type=range]::-moz-range-track { height:8px; border-radius:4px; background:var(--line); }
 input[type=range]::-moz-range-thumb { width:24px; height:24px; border-radius:50%; background:#fff; border:2px solid var(--blue-d); }
 .hint { margin:0 0 16px; font-size:15px; color:var(--sub); }
@@ -85,11 +85,14 @@ a { color:var(--blue-d); }
 .field output { white-space:nowrap; flex-shrink:0; }
 @media (hover:hover) { .card:hover, .chip:hover { border-color:var(--blue); } .cta button:hover { background:#1957C2; } summary:hover, .lnk:hover, .bar-a:hover { text-decoration:underline; } }
 .mid .badge { background:var(--line); color:var(--sub); } .panel .line { margin-bottom:12px; }
-.ticks { position:relative; height:20px; margin:2px 0 4px; font-size:13px; color:var(--sub); } .ticks span { position:absolute; top:0; } .ticks span:first-child { left:0; } .ticks span:last-child { right:0; } .ticks .t30 { left:calc(14px + (100% - 28px) * 0.7436); transform:translateX(-50%); font-weight:700; color:var(--ink); } .ticks .t30::before { content:''; position:absolute; left:50%; top:-6px; width:4px; height:4px; margin-left:-2px; border-radius:50%; background:var(--ink); }
+.ticks { position:relative; height:20px; margin:2px 0 4px; font-size:13px; color:var(--sub); } .ticks span { position:absolute; top:0; } .ticks span:first-child { left:0; } .ticks span:last-child { right:0; } .ticks .t30 { left:calc(14px + (100% - 28px) * 0.7436); transform:translateX(-50%); font-weight:700; color:var(--ink); } .ticks .t30::before { content:''; position:absolute; left:50%; top:-6px; width:4px; height:4px; transform:translateX(-50%); border-radius:50%; background:var(--ink); }
 #why { scroll-margin-top:64px; }
 .live .sub2 { display:block; font-weight:400; font-size:14px; color:var(--sub); }
 .steps li .badge { font-size:13px; }
 
 .live.mid { color:var(--sub); }
-.live .back { display:inline-block; margin-top:8px; padding:8px 12px; border:0; border-radius:8px; background:var(--line); color:var(--ink); font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
+.live .back { display:inline-flex; align-items:center; min-height:44px; margin-top:8px; padding:0 16px; border:0; border-radius:12px; background:var(--blue-l); color:var(--blue-d); font:inherit; font-size:15px; font-weight:600; cursor:pointer; }
+#ledger, #test { scroll-margin-top:64px; }
+.wait-b { display:inline-block; margin:0 0 8px; padding:4px 8px; border-radius:8px; background:var(--bg); color:var(--sub); font-size:13px; font-weight:600; }
+@media (prefers-color-scheme: dark) { .live .back { background:#1B2B45; color:#9CC3FF; } .wait-b { background:#202632; color:#B0B8C1; } }
 input[type=range]:focus-visible { outline:2px solid var(--blue); outline-offset:4px; border-radius:8px; }

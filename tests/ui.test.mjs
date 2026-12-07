@@ -108,7 +108,7 @@ test('슬라이더 결과는 판정 줄과 회색 보조 줄로 나뉜다', () =
 // 12차 검수 공통 지적(r1·r2·r3) + 모의 r4(준비금 공제)
 const html13 = () => readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
 test('감축량 0 이하는 초록(ok)이 아니라 중립색(mid)', () => { assert.match(app(), /t <= 0 \? 'mid'/); });
-test('음수 감축량은 날것 대신 「회차 합계에서 빼요」로 설명', () => { assert.match(app(), /회차 합계에서 빼요/); });
+test('음수 감축량은 「회차 합계를 그만큼 줄여요」(이중 부정 없이, 마이너스 기호 −)', () => { assert.match(app(), /회차 합계를 그만큼 줄여요/); assert.match(app(), /'−'/); assert.doesNotMatch(app(), /합계에서 빼요/); });
 test('통과 문장은 「통과했지만 감축량이 0 이하라」', () => { assert.match(app(), /통과했지만 감축량이 0 이하라 배당할 몫이 없어요/); });
 test('보류가 없으면 서명일 줄은 경계값과 되돌리기 버튼을 준다', () => { assert.match(app(), /보류된 구간이 없어요/); assert.match(app(), /id="fuel-back"/); assert.match(app(), /% 아래로 낮추면 보류돼요/); });
 test('「얼마나 줄여 보내도」 대신 「보내든」', () => { assert.doesNotMatch(app(), /보내도 교정/); assert.match(app(), /보내든 교정 뒤/); });
@@ -120,3 +120,13 @@ test('장부 라벨은 공제 10%(비용 5%·준비금 5%)', () => { assert.matc
 test('30일 눈금 막대는 글자 I처럼 보이지 않게 점으로', () => { assert.match(css(), /\.t30::before[^}]*border-radius:50%/); });
 test('실데이터 칸으로 내려가도 제목이 상단바에 안 가린다', () => { assert.match(css(), /#test \{ scroll-margin-top:64px; \}/); });
 test('데브넷 대기 칸에 CI 시험 기록 링크', () => { assert.match(app(), /github\.com\/Ryugi62\/gamchuk-receipt\/actions/); });
+
+// 13차 검수 공통 지적(r1·r2·r3) + 디자인 시스템 하드 규칙
+test('음수 margin 없음(TDS 하드 규칙)', () => { assert.doesNotMatch(css(), /margin[a-z-]*:\s*-\d/); });
+test('슬라이더를 만지기 전 연료 줄은 중립 안내', () => { assert.match(html13(), /id="fuel-res"[^>]*>막대를 움직이면 바로 판정해요</); });
+test('슬라이더를 움직이면 결과 줄이 하단 버튼 위로 보이게 스크롤', () => { assert.match(app(), /function reveal/); });
+test('되돌리기 버튼은 44px 이상 약한 버튼', () => { assert.match(css(), /\.live \.back \{[^}]*min-height:44px[^}]*background:var\(--blue-l\)/); });
+test('장부·데모 문구에 줄표 없음', () => { assert.doesNotMatch(html13(), /회차 예시 —/); assert.doesNotMatch(app(), /통과 — 이번|해제 — 다음|못 풀면 — 이의/); });
+test('1번부터 다시 보기는 슬라이더 값도 처음으로', () => { assert.match(app(), /function reset[\s\S]{0,900}\$\('fuel'\)\.value = 80[\s\S]{0,200}\$\('day'\)\.value = 10/); });
+test('하단 버튼은 직접 넣어 보기 → 회차 장부 → 탐지율', () => { assert.match(app(), /이 864원이 들어가는 회차 장부 보기/); assert.match(html13(), /id="ledger"/); });
+test('데브넷 대기 문구는 「곧 올라가요」 + 배포 대기 배지', () => { assert.doesNotMatch(app(), /올리는 중이에요/); assert.match(app(), /곧 올라가요/); assert.match(html13(), /배포 대기/); });
