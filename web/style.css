@@ -1,3 +1,4 @@
+[hidden] { display:none !important; }
 :root { --blue:#3182F6; --blue-d:#1B64DA; --ink:#191F28; --sub:#4E5968; --line:#E5E8EB; --bg:#F2F4F6; --red:#C01B2A; --amber:#9A5200; --green:#0B6B3A; }
 * { box-sizing:border-box; }
 html { -webkit-text-size-adjust:100%; }
@@ -28,11 +29,11 @@ h2 { margin:0 0 16px; font-size:22px; font-weight:700; }
 .big.reject { color:var(--red); } .big.hold { color:var(--amber); } .big.ok { color:var(--green); }
 .big2 { margin:0; font-size:32px; font-weight:800; color:var(--blue-d); }
 .line { margin:4px 0 16px; color:var(--sub); }
-.steps { list-style:none; padding:0; margin:0 0 16px; display:grid; gap:8px; }
+.steps { list-style:none; padding:0; margin:0 0 8px; display:grid; gap:8px; }
 .steps li { padding:12px 0; border-top:1px solid var(--line); }
 .steps li:first-child { border-top:0; }
 .steps li b { display:block; }
-.steps li.no b { color:var(--red); } .steps li.yes b { color:var(--green); } .steps li.wait b { color:var(--amber); }
+
 .steps li span { font-size:15px; color:var(--sub); }
 details { margin-top:8px; } summary { cursor:pointer; color:var(--blue-d); font-weight:600; min-height:44px; display:flex; align-items:center; gap:4px; list-style:none; }
 summary::-webkit-details-marker { display:none; }
@@ -80,3 +81,4 @@ a { color:var(--blue-d); }
 @keyframes rise { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
 @media (prefers-reduced-motion: reduce) { .card, .cta button, .steps li { transition:none; animation:none; } }
 .live.ok { color:var(--green); } .live.hold { color:var(--amber); } .live.reject { color:var(--red); }
+.klabel { margin:0; font-size:14px; font-weight:600; color:var(--sub); }

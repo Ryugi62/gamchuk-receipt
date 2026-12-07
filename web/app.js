@@ -39,9 +39,10 @@ function show(kind, r) {
   $('ctx').hidden = false; $('ctx').className = 'ctx ' + BCLS[r.outcome]; $('ctx-t').textContent = NAME[kind]; $('ctx-b').textContent = big;
   $('emo').src = `vendor/emoji/${{ rejected: 'reject', held: 'hold', passed: 'ok', settled: 'settled', expired: 'expired' }[r.outcome]}.png`;
   $('keynum').hidden = false; $('keynum').textContent = KEY[r.outcome];
+  $('klabel').hidden = false; $('klabel').textContent = { rejected: '장부에 들어간 구간', held: '보류된 감축량', passed: '통과한 감축량', settled: '이 구간 정산액', expired: '제외 대기 감축량' }[r.outcome];
   $('verdict').hidden = true;
   let extra = '';
-  if (r.outcome === 'settled') extra = ` 유량계가 20% 적게 쟀다는 교정 성적서가 나와서, 부풀었던 감축량(${t3(r.reductionG)}톤)을 실제 절감분(${t3(r.correctedG)}톤)으로 바로잡아 정산했어요. 보고대로였다면 ${won(Math.round(t3(r.reductionG) * DEMO_PRICE))}이었어요.`;
+  if (r.outcome === 'settled') extra = ` 교정 성적서로 유량계 오차가 확인돼 실제 절감분(${t3(r.correctedG)}톤)만 정산했어요(보고값 ${t3(r.reductionG)}톤 → ${won(Math.round(t3(r.reductionG) * DEMO_PRICE))}였을 것).`;
   $('verdict-line').textContent = line + extra;
   const SIMPLE = { close: (s) => (s.wait ? '연료소비율이 같은 출력대 기준보다 20% 낮아요' : s.detail) };
   const li = (s) => { const k = s.ok ? 'yes' : (s.wait ? 'wait' : 'no'); const d = SIMPLE[s.key] ? SIMPLE[s.key](s) : s.detail; return `<li class="${k}"><b><span class="badge">${BADGE[k]}</span>${s.label}</b><span>${d || ''}</span></li>`; };
@@ -65,13 +66,14 @@ function show(kind, r) {
 }
 
 // 시나리오 버튼은 정해진 값(서명 10일째)으로 — 슬라이더는 아래 「직접 넣어 보기」 줄에만 반영
-function run(kind, { scroll = true } = {}) {
+function run(kind, { scroll = true, push = true } = {}) {
+  if (push) try { history.pushState({ s: kind }, '', '#' + kind); } catch {}
   show(kind, runScenario(kind, ctx({ releaseDay: 10 })));
   if (scroll) $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function reset() {
   current = null;
-  $('ctx').hidden = true; $('keynum').hidden = true; $('why').hidden = true; $('more').hidden = true; $('steps').innerHTML = ''; $('verdict').hidden = false;
+  $('ctx').hidden = true; $('keynum').hidden = true; $('klabel').hidden = true; $('why').hidden = true; $('more').hidden = true; $('steps').innerHTML = ''; $('verdict').hidden = false;
   $('emo').src = 'vendor/emoji/receipt.png';
   $('verdict').textContent = '위 카드를 누르면 여기에 결과가 나와요'; $('verdict').className = 'big idle';
   $('verdict-line').textContent = '어선 1척의 실제 1시간 계측(10초마다 360번)으로 판정해요.';
@@ -128,8 +130,8 @@ const cl = demo.clean;
 const u20 = demo.injection.fuel_under20;
 $('fp').textContent = `${u20.rate_pct}%를 잡았어요`;
 $('fp-line').textContent = `연료를 20% 적게 보고한 구간 ${u20.n}개 중 ${u20.detected}개를 잡았어요. 정상 구간은 ${cl.n}개 중 ${cl.held}개(${cl.false_positive_pct}%)만 잘못 보류했어요.`;
-$('rates').innerHTML = Object.entries(demo.injection).map(([k, v]) => k === 'fuel_power_under20' ? `<li class="aux"><span>${v.label} — 연료↔출력 비교로는 덜 잡혀 보조 점검(속도·회전수 경고·검증기관 월 점검)이 맡아요</span><b>${v.rate_pct}% · 경고 포함 ${v.hold_or_warning_pct}%</b></li>` : `<li><span>${v.label}</span><b>${v.rate_pct}%</b></li>`).join('');
-$('rates-note').textContent = '연료 20%·10% 과소가 같은 값인 이유: 둘 다 보류 기준 폭(±5% 이상) 밖이고, 놓친 구간은 출력이 낮아 기준 폭이 넓은 같은 구간이에요.';
+$('rates').innerHTML = Object.entries(demo.injection).map(([k, v]) => k === 'fuel_power_under20' ? `<li class="aux"><span>${v.label}</span><b>${v.rate_pct}%</b></li>` : `<li><span>${v.label}</span><b>${v.rate_pct}%</b></li>`).join('');
+$('rates-note').textContent = `연료·출력 동시 조작은 보조 경고까지 치면 ${demo.injection.fuel_power_under20.hold_or_warning_pct}% — 남는 몫은 검증기관 월 점검이 맡아요. ` + '연료 20%·10% 과소가 같은 값인 이유: 둘 다 보류 기준 폭(±5% 이상) 밖이고, 놓친 구간은 출력이 낮아 기준 폭이 넓은 같은 구간이에요.';
 $('test-why').textContent = `공개 어선 1척의 한 달 계측(10초, ${demo.source.rows.toLocaleString('ko-KR')}행, sha256 ${demo.source.sha256.slice(0, 12)}…)을 1시간 구간으로 묶어 앞 40%로 기준선을 만들고, 뒤 60% 중 기관 가동 구간에서 판정했어요. 이상치는 원본에서 통과한 구간마다 한 유형씩 넣었어요(구간 ${demo.injection.fuel_under20.n}개). 연료와 출력을 함께 조작하면 연료↔출력 비교로는 덜 잡혀서, 속도·회전수 보조 경고와 검증기관 월 표본 점검이 그 몫을 맡아요. 출처 ${demo.source.url} (${demo.source.license}, 열람 ${demo.source.accessed}).`;
 
 // 데브넷 영수증
@@ -143,3 +145,5 @@ try {
   $('chain-line').textContent = '데브넷 배포를 기다리고 있어요(시험망 SOL 대기). 프로그램은 이미 만들어 시험했어요 — 배포되면 이 칸에 트랜잭션 링크가 생겨요.';
   $('txs').innerHTML = [['Anchor 프로그램', '명령 5개(앵커·상태 확정·보류 해제·판매·정산) + 설정 1개'], ['시험', '규칙 단위 10개 + 로컬 검증기 통합 11개 통과(GitHub Actions)']].map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('');
 }
+
+addEventListener('popstate', (e) => { const k = e.state?.s; if (order.includes(k)) run(k, { scroll: false, push: false }); else reset(); });
