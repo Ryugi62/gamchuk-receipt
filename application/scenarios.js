@@ -46,18 +46,18 @@ export function runScenario(kind, ctx) {
   }
   const sig = ctx.gateway.sign(canonicalBytes(payload));
   const rc = checkReceipt(payload, sig, ctx.gateway.verify);
-  step('receipt', '게이트웨이 서명 확인', rc.ok, rc.ok ? '계측기 직결 신호 서명이 맞아요' : rc.reason);
+  step('receipt', '계측기 서명 확인', rc.ok, rc.ok ? '계측기 직결 신호 서명이 맞아요' : rc.reason);
   if (!rc.ok) return { outcome: 'rejected', state: null, steps };
 
   // ② 앵커 → 교차 검증 → 구간 상태 확정
   const summary = summarize(samples);
   const reductionG = reductionOf(summary);
   let state = L.S.ANCHORED;
-  step('anchor', '1시간 계측 기록', true, `감축량 ${(reductionG / 1e6).toFixed(3)}톤 CO₂`);
+  step('anchor', '1시간 계측', true, `감축량 ${(reductionG / 1e6).toFixed(3)}톤 CO₂`);
   const check = crossCheck(summary, ctx.base);
   state = L.close(state, check.verdict === 'hold', reductionG);
   const t0 = ctx.start + 3600;
-  step('close', '교차 검증', check.verdict !== 'hold', check.verdict === 'hold' ? check.reasons.map((r) => r.detail).join(' · ') : '연료·출력이 같은 부하대 기준 안이에요', check.verdict === 'hold');
+  step('close', '연료·엔진 출력 대조', check.verdict !== 'hold', check.verdict === 'hold' ? check.reasons.map((r) => r.detail).join(' · ') : '연료·출력이 같은 부하대 기준 안이에요', check.verdict === 'hold');
   const res = { summary, check, reductionG, steps };
   if (kind === 'clean' || kind === 'custom') return { ...res, outcome: state === L.S.HELD ? 'held' : 'passed', state };
   if (kind === 'under20') return { ...res, outcome: 'held', state };
@@ -76,11 +76,11 @@ export function runScenario(kind, ctx) {
   }
   // 검증기관이 교정 성적서로 유량계 오차를 확인 → 보정한 원본 값으로 감축량을 다시 계산해 판매(과소 보고로 부풀린 감축량은 팔지 않는다)
   const corrected = reductionOf(summarize(ctx.window));
-  step('correct', '유량계 오차', true, `유량계 −20% 오차 확인 → 보정 감축량 ${(corrected / 1e6).toFixed(3)}톤 CO₂(보고값 ${(reductionG / 1e6).toFixed(3)}톤)`);
+  step('correct', '유량계 오차', true, `보고값 ${(reductionG / 1e6).toFixed(3)}톤 → ${(corrected / 1e6).toFixed(3)}톤 CO₂로 바로잡음`);
   state = L.sell(state, corrected);
   const saleKrw = Math.round((corrected / 1e6) * DEMO_PRICE);
   step('sale', '판매 기록', true, `등록부 일련번호 1회 기록 · ${saleKrw.toLocaleString('ko-KR')}원`);
   state = L.settle(state);
-  step('settle', '수탁 입금 확인', true, '입금 확인 서명 — 다음 회차 배당에 넣었어요(한 번만)');
+  step('settle', '수탁 입금 확인', true, '다음 회차 배당에 넣었어요(두 번 정산 안 돼요)');
   return { ...res, outcome: 'settled', state, saleKrw, correctedG: corrected };
 }

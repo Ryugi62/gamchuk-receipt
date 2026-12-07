@@ -69,3 +69,18 @@ test('판매 단계 배지는 「판매」, 정산 단계 제목은 「수탁 �
   assert.match(src, /step\('settle', '수탁 입금 확인'/);
 });
 test('직접 넣어 보기로 내려가면 방문 기록을 남겨 뒤로 가기가 3번 결과로 온다', () => { assert.match(app(), /pushState\(\{ s: current \}, '', '#try'\)/); });
+
+// 9차 검수 공통 지적
+test('3번 본 화면에 판매 단계까지(앞 단계 수가 사실과 맞음)', () => { assert.match(app(), /release: \['release', 'correct', 'sale', 'settle'\]/); });
+test('제외 규칙 문구는 「이의 신청 14일」 하나', async () => {
+  const src = readFileSync(new URL('../application/scenarios.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(app() + src, /이의 제기/);
+  assert.doesNotMatch(app(), /'30일 넘김 — 제외'/);
+});
+test('시스템 용어를 쉬운 말로(게이트웨이 서명 확인·교차 검증·축출력계 없음)', async () => {
+  const src = readFileSync(new URL('../application/scenarios.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /'게이트웨이 서명 확인'|'교차 검증'/);
+  assert.match(app(), /엔진 출력을 15% 부풀려/);
+});
+test('탐지율 보조 지표는 접힘 안', () => { assert.match(html(), /<details[^>]*>\s*<summary>[^<]*유형별[^<]*<\/summary>\s*<ul class="rates" id="rates">/); });
+test('근거 접힘을 열면 그 자리로 스크롤', () => { assert.match(app(), /'toggle'/); });

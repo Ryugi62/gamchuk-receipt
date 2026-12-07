@@ -40,8 +40,8 @@
   <section class="result" id="result" aria-live="polite">
     <p class="ctx" id="ctx" hidden><span id="ctx-t"></span><span class="badge" id="ctx-b" hidden></span></p>
     <div class="chips" id="chips" hidden role="group" aria-label="다른 시나리오"><button class="chip" data-s="unsigned">1번 보기</button><button class="chip" data-s="under20">2번 보기</button><button class="chip" data-s="release">3번 보기</button></div>
-    <img class="emo" id="emo" src="vendor/emoji/receipt.png" alt="" width="48" height="48">
-    <p class="big idle" id="verdict">위 카드를 누르면 여기에 결과가 나와요</p>
+    <img class="emo" id="emo" src="vendor/emoji/receipt.png" alt="" width="32" height="32">
+    <p class="big idle" id="verdict">카드를 누르면 결과가 나와요</p>
     <p class="klabel" id="klabel" hidden></p>
     <p class="keynum" id="keynum" hidden></p>
     <p class="line" id="verdict-line">어선 1척의 실제 1시간 계측(10초마다 360번)으로 판정해요.</p>
@@ -57,13 +57,13 @@
     <input type="range" id="fuel" min="50" max="130" step="1" value="100">
     <p class="live" id="fuel-res" aria-live="polite">100%면 원본 그대로예요.</p>
     <label class="field" for="day">검증기관 서명일(30일까지) <output id="day-out">10일</output></label>
-    <input type="range" id="day" min="1" max="40" step="1" value="10">
+    <input type="range" id="day" min="1" max="40" step="1" value="10" list="day-ticks"><datalist id="day-ticks"><option value="30"></option></datalist>
     <p class="live" id="day-res" aria-live="polite">30일까지만 풀 수 있어요.</p>
   </section>
 
   <section class="panel" aria-labelledby="ledger-h">
     <h2 id="ledger-h">예시 회차 장부</h2>
-    <p class="klabel">이번 회차 배당(비용 10% 차감)</p>
+    <p class="klabel">이번 회차 배당 총액(비용 10% 차감)</p>
     <p class="big2" id="div-t">-</p>
     <p class="line">1,000톤 CO₂ 회차 예시 — 배당 재원은 판매대금이에요</p>
     <ul class="flow" id="flow"></ul>
@@ -75,8 +75,9 @@
     <p class="klabel">연료 20% 과소 보고를 잡은 비율</p>
     <p class="big2" id="fp">-</p>
     <p class="line" id="fp-line"></p>
-    <ul class="rates" id="rates"></ul>
     <p class="hint" id="rates-note"></p>
+    <details><summary>다른 조작 유형별 탐지율</summary>
+    <ul class="rates" id="rates"></ul></details>
     <details><summary>시험 방법·출처</summary><p id="test-why"></p></details>
   </section>
 
