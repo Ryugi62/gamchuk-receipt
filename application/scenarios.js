@@ -17,7 +17,7 @@ export function samplesOf(win) {
 
 export function scale(samples, k) { return samples.map((s) => ({ ...s, fuel_lph: Math.round(s.fuel_lph * k * 10) / 10 })); }
 
-function reductionOf(sum) {
+export function reductionOf(sum) {
   const t = periodReductionT({ sfocBase: DEMO_SFOC_BASE, sfocMeas: sum.sfoc, u: DEMO_U, kw: sum.power_kw, h: 1 });
   return Math.round(t * 1e6); // gCO2e (온체인 단위)
 }

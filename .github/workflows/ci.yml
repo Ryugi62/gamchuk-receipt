@@ -131,11 +131,13 @@ jobs:
           for b in $(solana program show --buffers 2>/dev/null | awk 'NF>=3 && $1 ~ /^[1-9A-HJ-NP-Za-km-z]{32,44}$/ {print $1}'); do solana program close "$b" || true; done
           solana balance
           ok=""
+          if solana program show 6zupno9oFU7DSCcjCcNEgNXb9ckNnsYw5LtNNLkHnhJJ > /dev/null 2>&1; then ok="이미 배포됨(재배포 생략)"; echo "$ok" | tee -a deploy.log; fi
           solana --version
           for f in $(ls build/target/cand-*/*.so build/target/deploy/*.so 2>/dev/null); do python3 -c "import sys,struct;b=open(sys.argv[1],'rb').read(64);print(sys.argv[1],struct.unpack('<H',b[18:20])[0],hex(struct.unpack('<I',b[48:52])[0]))" $f; done
           OLD=$(for f in build/target/cand-old-*/gamchuk_receipt.so; do [ -f "$f" ] && python3 -c "import sys,struct;b=open(sys.argv[1],'rb').read(64);sys.exit(0 if struct.unpack('<H',b[18:20])[0]==247 and struct.unpack('<I',b[48:52])[0]==0 else 1)" $f && echo $f; done | head -1)
           echo "옛 형식(247/0) 후보: ${OLD:-없음}"
           for so in $OLD build/target/cand-v3/gamchuk_receipt.so build/target/cand-v1/gamchuk_receipt.so build/target/cand-v2/gamchuk_receipt.so build/target/deploy/gamchuk_receipt.so; do
+            [ -n "$ok" ] && break
             [ -f "$so" ] || continue
             echo "== 시도: $so"
             solana-keygen new --no-bip39-passphrase --silent --force -o buf.json > /dev/null
@@ -155,6 +157,7 @@ jobs:
           DEVNET_RPC: ${{ secrets.DEVNET_RPC }}
         run: |
           npm install --no-audit --no-fund
+          mkdir -p receipts
           cp build/target/idl/gamchuk_receipt.json receipts/idl.json
           node scripts/devnet-scenarios.mjs | tee scenario.log
       - uses: actions/upload-artifact@v4

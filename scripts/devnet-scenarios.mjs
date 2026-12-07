@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { summarize, crossCheck } from '../domain/rules.js';
-import { samplesOf, scale } from '../application/scenarios.js';
+import { samplesOf, scale, reductionOf, DEMO_PRICE_NEXT } from '../application/scenarios.js';
 
 const anchor = anchorPkg.default ?? anchorPkg;
 const RPC = process.env.DEVNET_RPC || 'https://api.devnet.solana.com';
@@ -46,7 +46,9 @@ const hold = verdict.verdict === 'hold';
 console.log('도메인 판정:', verdict.verdict, verdict.reasons.map((r) => r.detail).join(' · '));
 
 const facility = 1, start = win.start, root = sha(JSON.stringify(reported));
-const reductionG = 290_000; // 데모 표기용 구간 감축량(g) — 판매 시 보정값은 교정 단계에서 바뀐다(원고 장 8)
+const reductionG = reductionOf(summarize(reported)); // 보고값 기준 감축량(g) — 데모 ②와 같은 계산
+const correctedG = reductionOf(summarize(samplesOf(win))); // 검증기관 교정 뒤 감축량 — 데모 ③과 같은 계산
+const saleKrw = Math.round((correctedG / 1e6) * DEMO_PRICE_NEXT); // 다음 회차 단가 정산(데모 907원과 같은 식)
 
 log('initialize(역할 키 등록)', await program.methods.initialize(gateway.publicKey, verifier.publicKey, custodian.publicKey)
   .accountsPartial({ payer: payerKp.publicKey, admin: admin.publicKey, config, systemProgram: SystemProgram.programId }).signers([admin]).rpc());
@@ -67,7 +69,7 @@ await expectFail('③ 검증기관이 아닌 키의 해제 → NotVerifier 거�
 log('③ release_hold(검증기관 서명 해제, 30일 이내)', await program.methods.releaseHold()
   .accountsPartial({ verifier: verifier.publicKey, config, period: p }).signers([verifier]).rpc());
 const serial = sha('KR-OFFSET-2026-0001');
-log('③ record_sale(등록부 일련번호 1회 기록)', await program.methods.recordSale(serial, new BN(864))
+log('③ record_sale(등록부 일련번호 1회 기록)', await program.methods.recordSale(serial, new BN(saleKrw))
   .accountsPartial({ payer: payerKp.publicKey, admin: admin.publicKey, config, period: p, saleSerial: serialPda(serial), systemProgram: SystemProgram.programId }).signers([admin]).rpc());
 log('③ settle(수탁 입금 확인 → 배당 풀 합산)', await program.methods.settle()
   .accountsPartial({ custodian: custodian.publicKey, config, period: p }).signers([custodian]).rpc());
@@ -76,6 +78,6 @@ await expectFail('재청구: 같은 구간 두 번째 정산 → InvalidTransiti
 
 const acc = await program.account.period.fetch(p);
 const cfg = await program.account.config.fetch(config);
-const out = { cluster: 'devnet', programId: pid.toBase58(), config: config.toBase58(), period: p.toBase58(), periodState: acc.state, poolKrw: cfg.poolKrw.toString(), domainVerdict: verdict.verdict, at: new Date().toISOString(), txs };
+const out = { cluster: 'devnet', programId: pid.toBase58(), config: config.toBase58(), period: p.toBase58(), periodState: acc.state, poolKrw: cfg.poolKrw.toString(), domainVerdict: verdict.verdict, reductionG, correctedG, saleKrw, at: new Date().toISOString(), txs };
 writeFileSync('receipts/devnet.json', JSON.stringify(out, null, 2));
 console.log(JSON.stringify({ programId: out.programId, periodState: out.periodState, poolKrw: out.poolKrw, n: txs.length }));
