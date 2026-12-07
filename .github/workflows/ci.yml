@@ -1,0 +1,120 @@
+name: build-test
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: "데브넷 배포 + 시나리오 실행"
+        type: boolean
+        default: false
+
+env:
+  AGAVE_VERSION: v2.3.13
+  ANCHOR_VERSION: 0.31.1
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 캐시
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/solana
+            ~/.local/share/solana
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: sol-${{ env.AGAVE_VERSION }}-${{ hashFiles('programs/**/Cargo.toml') }}
+      - name: Agave(솔라나 CLI) 설치
+        run: |
+          if [ ! -x "$HOME/.local/share/solana/install/active_release/bin/solana" ]; then
+            sh -c "$(curl -sSfL https://release.anza.xyz/${AGAVE_VERSION}/install)"
+          fi
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> $GITHUB_PATH
+      - name: Anchor CLI 설치
+        run: npm i -g @coral-xyz/anchor-cli@${ANCHOR_VERSION} && anchor --version
+      - name: 의존성
+        run: npm install --no-audit --no-fund
+      - name: 키 준비(로컬 검증기용 지갑 + 프로그램 키)
+        env:
+          PROGRAM_KEYPAIR: ${{ secrets.PROGRAM_KEYPAIR }}
+        run: |
+          solana --version
+          solana-keygen new --no-bip39-passphrase --silent -o ~/.config/solana/id.json
+          mkdir -p target/deploy
+          echo "$PROGRAM_KEYPAIR" > target/deploy/gamchuk_receipt-keypair.json
+          solana-keygen pubkey target/deploy/gamchuk_receipt-keypair.json
+      - name: 도메인 시험(node:test)
+        run: node --test test/*.test.mjs
+      - name: Rust 규칙 단위 시험(cargo test)
+        run: cargo test --lib -p gamchuk-receipt -- --nocapture
+      - name: 빌드 + 로컬 검증기 통합 시험(anchor test)
+        run: anchor test 2>&1 | tee anchor-test.log
+      - name: 결과 확인
+        run: |
+          grep -E "passing|failing" anchor-test.log
+          ! grep -q failing anchor-test.log
+          ls -la target/deploy
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build
+          path: |
+            anchor-test.log
+            target/idl
+            target/types
+            target/deploy/*.so
+
+  deploy:
+    needs: test
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/download-artifact@v4
+        with:
+          name: build
+          path: build
+      - name: Agave 설치
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/${AGAVE_VERSION}/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> $GITHUB_PATH
+      - name: 데브넷 배포
+        env:
+          DEPLOYER_KEYPAIR: ${{ secrets.DEPLOYER_KEYPAIR }}
+          PROGRAM_KEYPAIR: ${{ secrets.PROGRAM_KEYPAIR }}
+          DEVNET_RPC: ${{ secrets.DEVNET_RPC }}
+        run: |
+          mkdir -p ~/.config/solana
+          echo "$DEPLOYER_KEYPAIR" > ~/.config/solana/id.json
+          echo "$PROGRAM_KEYPAIR" > program.json
+          RPC="${DEVNET_RPC:-https://api.devnet.solana.com}"
+          solana config set --url "$RPC" > /dev/null
+          solana balance
+          solana program deploy build/target/deploy/gamchuk_receipt.so --program-id program.json --max-sign-attempts 30 2>&1 | tee deploy.log
+          rm program.json
+          solana program show 6zupno9oFU7DSCcjCcNEgNXb9ckNnsYw5LtNNLkHnhJJ | tee -a deploy.log
+      - name: 데브넷 시나리오(영수증 서명 기록)
+        env:
+          DEVNET_RPC: ${{ secrets.DEVNET_RPC }}
+        run: |
+          npm install --no-audit --no-fund
+          cp build/target/idl/gamchuk_receipt.json receipts/idl.json
+          node scripts/devnet-scenarios.mjs | tee scenario.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: devnet-receipts
+          path: |
+            deploy.log
+            scenario.log
+            receipts/devnet.json
