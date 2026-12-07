@@ -7,7 +7,8 @@ import * as L from '../domain/ledger.js';
 const DAY = 86400;
 export const DEMO_SFOC_BASE = 235; // 가정: 설비 설치 전 같은 부하대 연료소비율(g/kWh) — 데모 표기용
 export const DEMO_U = 2; // 계측 불확도(g/kWh), 보수적으로 더한다
-export const DEMO_PRICE = 20000; // 원/tCO2e (원고 장 8 가상 단가)
+export const DEMO_PRICE = 20000; // 원/tCO2e (원고 장 8 가상 단가 — 이번 회차)
+export const DEMO_PRICE_NEXT = 21000; // 원/tCO2e — 해제 구간은 해제 뒤 팔린 다음 회차 단가로 정산(원고 장 8)
 
 /** demo.json 구간 → 표본 배열 */
 export function samplesOf(win) {
@@ -78,8 +79,8 @@ export function runScenario(kind, ctx) {
   const corrected = reductionOf(summarize(ctx.window));
   step('correct', '유량계 오차', true, `보고값 ${(reductionG / 1e6).toFixed(3)}톤을 ${(corrected / 1e6).toFixed(3)}톤 CO₂로 바로잡았어요`);
   state = L.sell(state, corrected);
-  const saleKrw = Math.round((corrected / 1e6) * DEMO_PRICE);
-  step('sale', '판매 기록', true, `등록부에 일련번호를 한 번만 적었어요 · ${saleKrw.toLocaleString('ko-KR')}원`);
+  const saleKrw = Math.round((corrected / 1e6) * DEMO_PRICE_NEXT);
+  step('sale', '판매 기록', true, `다음 회차 단가로 팔아 등록부에 일련번호를 한 번만 적었어요 · ${saleKrw.toLocaleString('ko-KR')}원`);
   state = L.settle(state);
   step('settle', '수탁 입금 확인', true, '다음 회차 배당에 넣었어요(두 번 정산 안 돼요)');
   return { ...res, outcome: 'settled', state, saleKrw, correctedG: corrected };

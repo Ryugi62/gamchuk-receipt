@@ -42,3 +42,11 @@ test('원본 실측 구간은 통과', () => {
   const r = runScenario('clean', ctx());
   assert.equal(r.outcome, 'passed');
 });
+
+// 16차 검수 공통(r1·r2·r3): 해제 구간은 해제 뒤 팔린 다음 회차 단가로 정산(원고 장 8) — 카드·장부 금액 하나로
+test('시나리오 ③ 정산액 = 보정 감축량 × 다음 회차 단가(DEMO_PRICE_NEXT)', async () => {
+  const { DEMO_PRICE_NEXT } = await import('../application/scenarios.js');
+  assert.equal(DEMO_PRICE_NEXT, 21000);
+  const r = runScenario('release', ctx({ releaseDay: 10 }));
+  assert.equal(r.saleKrw, Math.round((r.correctedG / 1e6) * DEMO_PRICE_NEXT));
+});

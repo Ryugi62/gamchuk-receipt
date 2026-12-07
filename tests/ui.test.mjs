@@ -128,7 +128,7 @@ test('슬라이더를 움직이면 결과 줄이 하단 버튼 위로 보이게 
 test('되돌리기 버튼은 44px 이상 약한 버튼', () => { assert.match(css(), /\.live \.back \{[^}]*min-height:44px[^}]*background:var\(--blue-l\)/); });
 test('장부·데모 문구에 줄표 없음', () => { assert.doesNotMatch(html13(), /회차 예시 —/); assert.doesNotMatch(app(), /통과 — 이번|해제 — 다음|못 풀면 — 이의/); });
 test('1번부터 다시 보기는 슬라이더 값도 처음으로', () => { assert.match(app(), /function reset[\s\S]{0,900}\$\('fuel'\)\.value = 80[\s\S]{0,200}\$\('day'\)\.value = 10/); });
-test('하단 버튼은 직접 넣어 보기 → 회차 장부 → 탐지율', () => { assert.match(app(), /이 864원이 들어가는 회차 장부 보기/); assert.match(html13(), /id="ledger"/); });
+test('하단 버튼은 직접 넣어 보기 → 회차 장부 → 탐지율', () => { assert.match(app(), /이 들어가는 회차 장부 보기/); assert.doesNotMatch(app(), /864원/); assert.match(html13(), /id="ledger"/); });
 test('데브넷 대기 문구는 「곧 올라가요」 + 배포 대기 배지', () => { assert.doesNotMatch(app(), /올리는 중이에요/); assert.match(app(), /곧 올라가요/); assert.match(html13(), /배포 대기/); });
 
 // 14차 검수 공통 지적(r1·r2)
@@ -138,7 +138,8 @@ test('되돌리기 버튼은 연료 결과 줄 안에', () => { assert.match(app
 test('20%·10% 같은 값 설명은 유형별 탐지율 접힘 안', () => { assert.match(html13(), /<ul class="rates" id="rates"><\/ul>\s*<p class="hint" id="rates-note"><\/p><\/details>/); });
 
 // 15차 검수(r1·r2) — 단가 일관성·문구
-test('장부 연결 줄은 864원이 이번 단가 기준이고 다음 회차 단가로 다시 매겨짐을 밝힌다', () => { assert.match(app(), /이번 단가\(톤당 2만 원\) 기준이고, 실제로는 다음 회차 단가로 정산돼요/); });
+test('장부 연결 줄은 3번 카드와 같은 금액(다음 회차 단가)을 말한다 — 두 금액 병기 없음', () => { assert.match(app(), /다음 회차 단가\(톤당 2만 1천 원\)로 정산한/); assert.doesNotMatch(app(), /이번 단가\(톤당 2만 원\) 기준이고/); assert.match(app(), /priceNext: DEMO_PRICE_NEXT/); });
 test('직접 넣어 보기에 들어오면 연료 줄을 바로 보여 준다', () => { assert.match(app(), /function onTry[^\n]*liveFuel\(\)/); });
 test('슬라이더 라벨은 무엇 대비인지 밝힌다', () => { assert.match(html13(), /실제 대비 보고할 연료/); assert.match(app(), /그대로 보고하면 /); assert.doesNotMatch(app(), /이 구간 원래 값/); });
 test('되돌리기 뒤 포커스는 연료 막대로', () => { assert.match(app(), /\$\('fuel'\)\.value = 80; liveFuel\(\); \$\('fuel'\)\.focus\(\)/); });
+test('연료 줄이 숨겨진 동안엔 서명일 결과 줄도 숨김(보류 없이 해제 결과부터 보이지 않게)', () => { assert.match(app(), /function liveDay\(\) \{ \$\('day-res'\)\.hidden = \$\('fuel-res'\)\.hidden;/); });

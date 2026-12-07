@@ -1,5 +1,5 @@
 // 데모 화면 — 도메인 규칙과 시나리오는 시험(node --test)과 같은 파일을 쓴다
-import { runScenario, samplesOf, scale, DEMO_SFOC_BASE, DEMO_PRICE } from './application/scenarios.js';
+import { runScenario, samplesOf, scale, DEMO_SFOC_BASE, DEMO_PRICE, DEMO_PRICE_NEXT } from './application/scenarios.js';
 import { roundDividend } from './domain/dividend.js';
 import { naclSigner, hex } from './adapters/signature-nacl.js';
 
@@ -61,7 +61,7 @@ function show(kind, r) {
   $('why-body').innerHTML = sm ? `<p>구간 시작 ${new Date(win.start * 1000).toISOString().slice(0, 16).replace('T', ' ')} UTC · 표본 ${sm.n}개 · 연료 ${sm.fuel_lph.toFixed(0)} l/h · 엔진 축출력 ${sm.power_kw.toFixed(0)} kW · 속도 ${sm.speed_kn.toFixed(1)} kn · 회전수 ${sm.rpm.toFixed(0)}/분</p>
     <p>연료소비율 = 연료(kg/h) ÷ 축출력 × 1000 = <b>${sm.sfoc.toFixed(1)} g/kWh</b>. 출력이 가장 가까운 학습 구간 15개와 비교해요.</p>
     <p>${r.check.reasons.length ? '보류된 이유 — ' + r.check.reasons.map((x) => x.detail.replace(/^[^:]*↔[^:]*: /, '').replace(/기준 ([\d.]+)±([\d.]+)/, '같은 출력대 학습 기준 $1(허용 폭 ±$2)보다 낮아요')).join(' · ') : '보류할 이유가 없었어요'}${r.check.warnings?.length ? ' · 보조 경고: ' + r.check.warnings.map((x) => x.detail).join(' · ') : ''}</p>
-    ${r.outcome === 'settled' ? `<p>보고값 그대로였다면 ${t3(r.reductionG)}톤 CO₂ → ${won(Math.round(t3(r.reductionG) * DEMO_PRICE))}. 교정 성적서(유량계 −20%)로 바로잡아 ${t3(r.correctedG)}톤 CO₂ → ${won(r.saleKrw)}만 정산했어요.</p>` : ''}
+    ${r.outcome === 'settled' ? `<p>보고값 그대로였다면 ${t3(r.reductionG)}톤 CO₂ → ${won(Math.round(t3(r.reductionG) * DEMO_PRICE_NEXT))}. 교정 성적서(유량계 −20%)로 바로잡아 ${t3(r.correctedG)}톤 CO₂ → ${won(r.saleKrw)}만 정산했어요.</p>` : ''}
     <p>계측기 서명 공개키 ${hex(gateway.publicKey)}… · 검증기관 공개키 ${hex(verifier.publicKey)}…</p>`
     : `<p>계측기 공개키 ${hex(gateway.publicKey)}…로 서명한 바이트와 올라온 값의 바이트가 다르면 거부해요(ed25519).</p>`;
   document.querySelectorAll('.card, .chip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.s === kind)));
@@ -93,7 +93,8 @@ function reset({ push = true } = {}) {
 }
 document.querySelectorAll('.card, .chip').forEach((b) => b.addEventListener('click', () => run(b.dataset.s)));
 const STAGE = { try: 1, ledger: 2, test: 3 };
-const STAGE_CTA = ['', '이 864원이 들어가는 회차 장부 보기', '실데이터로 잰 탐지율 보기', '1번부터 다시 보기'];
+const SALE3 = runScenario('release', ctx({ releaseDay: 10 })).saleKrw;
+const STAGE_CTA = ['', `이 ${won(SALE3)}이 들어가는 회차 장부 보기`, '실데이터로 잰 탐지율 보기', '1번부터 다시 보기'];
 // 3번 뒤 단계(#try·#ledger·#test)로 돌아오면 그 칸과 하단 버튼 문구를 함께 되살린다
 function restoreStage(h) { if (current !== 'release') show('release', runScenario('release', ctx({ releaseDay: 10 }))); tried = STAGE[h]; $('next').textContent = STAGE_CTA[tried]; $(h).scrollIntoView({ block: 'start' }); }
 let tried = 0; // 3번 뒤: 0 아직 · 1 직접 넣어 보기 칸 · 2 회차 장부 · 3 실데이터 칸
@@ -122,7 +123,7 @@ function liveFuel() {
   try { sessionStorage.setItem('gr-fuel', k); } catch {}
   if (typeof liveDay === 'function') liveDay();
 }
-function liveDay() {
+function liveDay() { $('day-res').hidden = $('fuel-res').hidden;
   const d = +$('day').value; $('day-out').textContent = d + '일';
   const f = +$('fuel').value;
   if (runScenario('custom', ctx({ fuelScale: f / 100 })).outcome !== 'held') { $('day-res').innerHTML = `보류된 구간이 없어요<span class="sub2">연료 ${f}%는 통과라 풀 것이 없어요. 연료를 ${holdEdge() + 1}% 아래로 낮추면 보류돼요</span>`; $('day-res').className = 'live mid'; return; }
@@ -149,14 +150,14 @@ let lastY = 0; addEventListener('scroll', () => { const y = scrollY; $('totop').
 $('totop').addEventListener('click', () => { window.scrollTo(0, 0); $('totop').hidden = true; });
 
 // 회차 장부(원고 장 8 숫자 예)
-const rd = roundDividend({ passedT: 920, heldT: 80, releasedT: 50, priceT: DEMO_PRICE, priceNext: 21000, costRate: 0.1 });
+const rd = roundDividend({ passedT: 920, heldT: 80, releasedT: 50, priceT: DEMO_PRICE, priceNext: DEMO_PRICE_NEXT, costRate: 0.1 });
 $('div-t').textContent = won(rd.dividendT);
-{ const rr = runScenario('release', ctx({ releaseDay: 10 })); $('ledger-link').textContent = `3번에서 풀린 1시간 구간은 「30일 안에 해제·다음 회차 정산」 줄에 들어가요. 3번의 ${won(rr.saleKrw)}은 이번 단가(톤당 2만 원) 기준이고, 실제로는 다음 회차 단가로 정산돼요(톤당 2만 1천 원이면 ${won(Math.round(rr.correctedG / 1e6 * 21000))}).`; }
+$('ledger-link').textContent = `3번에서 다음 회차 단가(톤당 2만 1천 원)로 정산한 ${won(SALE3)}은 「30일 안에 해제·다음 회차 정산」 줄에 들어가요.`;
 $('flow').innerHTML = [
   ['회차 감축량', `${rd.totalT.toLocaleString('ko-KR')}톤 CO₂`], ['통과·이번 회차 정산', `920톤 CO₂ · ${won(rd.settledKrwT)}`],
   ['보류', '80톤 CO₂'], ['30일 안에 해제·다음 회차 정산', `50톤 CO₂ · ${won(rd.settledKrwNext)}`], ['30일 안에 못 풀면 이의 신청 14일 뒤 제외', `${rd.excludedT}톤 CO₂`],
 ].map(([a, b]) => `<li><span>${a}</span><b>${b}</b></li>`).join('');
-$('ledger-why').textContent = `배당 = 정산 완료된 판매대금 × (1 − 공제 10%) × 지분율. 공제 10%는 운영·검증 비용 5%와 정산 준비금 5%예요. 920 t × 2만 원 = ${won(rd.settledKrwT)} → 공제 뒤 ${won(rd.dividendT)}. 보류분은 감축량이 아니라 해제 뒤 실제로 팔린 다음 회차의 단가(가정 톤당 2만 1천 원)로 정산해요. 위 데모 구간(1시간·864원)은 이 장부의 한 줄이에요. 숫자는 domain/dividend.js가 계산해요.`;
+$('ledger-why').textContent = `배당 = 정산 완료된 판매대금 × (1 − 공제 10%) × 지분율. 공제 10%는 운영·검증 비용 5%와 정산 준비금 5%예요. 920 t × 2만 원 = ${won(rd.settledKrwT)} → 공제 뒤 ${won(rd.dividendT)}. 보류분은 감축량이 아니라 해제 뒤 실제로 팔린 다음 회차의 단가(가정 톤당 2만 1천 원)로 정산해요. 위 3번 데모 구간(1시간·${won(SALE3)})은 이 장부 「30일 안에 해제」 줄의 한 조각이에요. 숫자는 domain/dividend.js가 계산해요.`;
 
 // 실데이터 시험(experiments/injection.mjs 산출)
 const cl = demo.clean;
